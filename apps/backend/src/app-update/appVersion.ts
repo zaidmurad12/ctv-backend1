@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 224;
-export const LATEST_VERSION_NAME = '1.24.64-cee-latest';
+export const LATEST_VERSION_CODE = 225;
+export const LATEST_VERSION_NAME = '1.25.65-family-filter';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'يرسل التطبيق قائمة الأحدث إضافة من سي أيضاً إلى جانب سينمانا، فتظهر الأعمال الجديدة في المصدرين.';
+  'المشاهدة العائلية: يتخطى التطبيق تلقائياً المشاهد غير اللائقة التي يحددها سينمانا وسي (من الإعدادات، وزر الدرع داخل المشغل لإيقافه للعمل الحالي). وزر جديد لتخطي المقدمة.';
 export const LATEST_NOTES_EN =
-  'The app now also reports the newest titles from CEE, not only Cinemana.';
+  'Family viewing: the app automatically skips the inappropriate scenes marked by Cinemana and CEE (in Settings, with a shield button in the player to turn it off for the current title). New skip-intro button.';
