@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 226;
-export const LATEST_VERSION_NAME = '1.25.66-family-scissors';
+export const LATEST_VERSION_CODE = 227;
+export const LATEST_VERSION_NAME = '1.25.67-silent-skip';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'المشاهدة العائلية: يتخطى التطبيق تلقائياً المشاهد غير اللائقة التي يحددها سينمانا وسي (من الإعدادات، وزر المقص داخل المشغل لإيقافه للعمل الحالي). وزر جديد لتخطي المقدمة.';
+  'المشاهدة العائلية: يتخطى التطبيق تلقائياً المشاهد غير اللائقة التي يحددها سينمانا وسي (من الإعدادات، وزر المقص داخل المشغل لإيقافه للعمل الحالي). وزر جديد لتخطي المقدمة، وعلامة مقص في صفحة العمل الذي يحتوي على فلتر عائلي.';
 export const LATEST_NOTES_EN =
-  'Family viewing: the app automatically skips the inappropriate scenes marked by Cinemana and CEE (in Settings, with a scissors button in the player to turn it off for the current title). New skip-intro button.';
+  'Family viewing: the app automatically skips the inappropriate scenes marked by Cinemana and CEE (in Settings, with a scissors button in the player to turn it off for the current title). New skip-intro button, and a scissors badge on titles that have a family filter.';
