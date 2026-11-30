@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 238;
-export const LATEST_VERSION_NAME = '1.29.78-search-genres';
+export const LATEST_VERSION_CODE = 239;
+export const LATEST_VERSION_NAME = '1.30.79-genres-menu';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'تصميم جديد للبحث، صور وأيقونات للتصنيفات في قسم الأقسام، أزرار ترتيب أوضح، بطاقات أكبر في الرئيسية، وزر اليسار يذهب للقائمة الجانبية مباشرة من أول بطاقة.';
+  'قسم الأقسام بقائمة جانبية للتصنيفات والنوع والترتيب، علامة أوضح للحلقة المعروضة، إخفاء التظليل مع الحلقات، وتحسينات في الأداء والسلاسة.';
 export const LATEST_NOTES_EN =
-  'Redesigned Search, picture and icon genre cards in Categories, clearer sort controls, bigger Home cards, and LEFT from a row start goes straight to the sidebar.';
+  'Categories with a side menu for genres, type and order, a clearer now-playing mark, the episode shade hides with the controls, and performance improvements.';
