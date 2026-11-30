@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 235;
-export const LATEST_VERSION_NAME = '1.28.75-library-search';
+export const LATEST_VERSION_CODE = 236;
+export const LATEST_VERSION_NAME = '1.29.76-categories';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'مكتبة جديدة مع متابعة المشاهدة والحلقة التي وصلت إليها، تصميم جديد للبحث مع عمليات البحث الأخيرة، توسع أنعم للبطاقات في الرئيسية والأفلام والمسلسلات، قائمة ترجمة مبسطة، وأيقونة جديدة للمشاهدة العائلية.';
+  'قسم جديد «الأقسام» لتصفح التصنيفات حسب اللغة، بطاقات عمودية في الرئيسية تتوسع لعرض البوستر الأفقي، اختيار لون الترجمة بعجلة ألوان، قائمة مواسم أوضح، وإصلاح قائمة الترجمة في المشغل.';
 export const LATEST_NOTES_EN =
-  'New Library with continue watching and the episode reached, a redesigned Search with recent searches, smoother expanding cards on Home, Movies and Series, a simpler subtitle menu, and a new family-viewing icon.';
+  'New Categories section browsing genres by language, poster rows on Home that open a landscape panel, a colour wheel for subtitles, a clearer season list, and a fixed subtitle menu in the player.';
