@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 242;
-export const LATEST_VERSION_NAME = '1.31.82-row-reset';
+export const LATEST_VERSION_CODE = 243;
+export const LATEST_VERSION_NAME = '1.31.83-ctvplus-logo';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'إصلاح الخروج للقائمة الجانبية بعد تحريك الصفوف، أرقام لوحة المفاتيح في صف واحد مع ترتيب الأزرار السفلية، والمكتبة تبدأ من متابعة المشاهدة.';
+  'شعار CTVPLUS الجديد، إصلاح الوصول إلى متابعة المشاهدة في مكتبتي، ومعاينة ترجمة أوسع.';
 export const LATEST_NOTES_EN =
-  'Fixed going back to the sidebar after moving along rows, keyboard digits on one row with aligned bottom keys, and the Library opens on Continue watching.';
+  'New CTVPLUS logo, Continue watching reachable in My List again, and a wider subtitle preview.';
