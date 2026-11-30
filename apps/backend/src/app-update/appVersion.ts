@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 229;
-export const LATEST_VERSION_NAME = '1.26.69-keyboard';
+export const LATEST_VERSION_CODE = 230;
+export const LATEST_VERSION_NAME = '1.26.70-episode-info';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'تصميم جديد لأزرار لوحة المفاتيح. قسم جديد في الإعدادات للمحتوى (المحتوى المتوافق فقط والمشاهدة العائلية)، رسالة لتأكيد الخروج من التطبيق، أسماء الحلقات تحت بطاقاتها في المشغل مع وصف الحلقة المختارة، تحسين الواجهة الرئيسية، وإزالة التنبيهات أسفل الشاشة.';
+  'عرض أوضح للحلقات داخل المشغل: اسم الحلقة المختارة ووصفها أسفل البطاقات. تصميم جديد لأزرار لوحة المفاتيح.';
 export const LATEST_NOTES_EN =
-  'Redesigned keyboard keys. New Content settings section (available-only and family viewing), exit confirmation, episode names under their cards in the player with the selected episode details, a refined home screen, and no more bottom-of-screen notices.';
+  'Clearer episode list in the player: the selected episode name and description below the cards. Redesigned keyboard keys.';
