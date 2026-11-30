@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 244;
-export const LATEST_VERSION_NAME = '1.31.84-logo-sharp';
+export const LATEST_VERSION_CODE = 245;
+export const LATEST_VERSION_NAME = '1.31.85-sub-weight';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'شعار أوضح وأكبر قليلاً في أعلى الشاشة، والمؤشر في مكتبتي يذهب أولاً إلى متابعة المشاهدة.';
+  'شعار أكبر في أعلى الشاشة، لوحة مفاتيح بخلفيات منفصلة، اختيار لغة الترجمة من المشغل، واختيار وزن خط الترجمة من الإعدادات.';
 export const LATEST_NOTES_EN =
-  'A sharper, slightly bigger logo at the top, and My List now starts on Continue watching.';
+  'Bigger logo at the top, keyboard with separate panels, subtitle language in the player menu, and subtitle font weight in Settings.';
