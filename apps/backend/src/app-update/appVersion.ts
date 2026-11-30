@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 236;
-export const LATEST_VERSION_NAME = '1.29.76-categories';
+export const LATEST_VERSION_CODE = 237;
+export const LATEST_VERSION_NAME = '1.29.77-open-cards';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'قسم جديد «الأقسام» لتصفح التصنيفات حسب اللغة، بطاقات عمودية في الرئيسية تتوسع لعرض البوستر الأفقي، اختيار لون الترجمة بعجلة ألوان، قائمة مواسم أوضح، وإصلاح قائمة الترجمة في المشغل.';
+  'البطاقات تتوسع لعرض البوستر الأفقي في كل الواجهات، المؤشر يتوقف عند نهاية الصف بدل الانتقال للصف التالي، تصنيفات بالصور في قسم الأقسام، اختيار الموسم من داخل الزر، وتصميم جديد للبحث.';
 export const LATEST_NOTES_EN =
-  'New Categories section browsing genres by language, poster rows on Home that open a landscape panel, a colour wheel for subtitles, a clearer season list, and a fixed subtitle menu in the player.';
+  'Cards open into a landscape view on every screen, the cursor stops at the end of a row, picture genre cards in Categories, seasons chosen inside the button, and a redesigned Search.';
