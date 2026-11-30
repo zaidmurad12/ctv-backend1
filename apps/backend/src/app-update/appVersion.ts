@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 232;
-export const LATEST_VERSION_NAME = '1.26.72-settings-design';
+export const LATEST_VERSION_CODE = 233;
+export const LATEST_VERSION_NAME = '1.27.73-expanding-cards';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'تصميم جديد لواجهة الإعدادات بخطوط أخف ومساحات أوسع، بطاقة خروج أبسط، وعرض أوضح للحلقات داخل المشغل.';
+  'بطاقات الأفلام والمسلسلات تتوسع لعرض البوستر الأفقي مع معلومات العمل، تحديد جديد للبطاقات بإطار أبيض رفيع، وتصميم أدق لشريط البحث وأزراره.';
 export const LATEST_NOTES_EN =
-  'Redesigned Settings with lighter type and more room, a simpler exit card, and a clearer episode list in the player.';
+  'Movie and series cards expand into a wide backdrop with details, a new thin white selection outline on every card, and a tidier search bar.';
