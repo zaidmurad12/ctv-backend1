@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 248;
-export const LATEST_VERSION_NAME = '1.31.88-account-keys';
+export const LATEST_VERSION_CODE = 249;
+export const LATEST_VERSION_NAME = '1.31.89-ctv-account';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'تحسين لوحة مفاتيح تسجيل الدخول: العربية، زر .com، أسهم لتحريك مؤشر الكتابة والتعديل داخل النص، حرف كبير لمرة واحدة، والكتابة بأزرار الريموت. تبويب الحساب بالاسم الجديد.';
+  'حساب خاص بالتطبيق (اسم مستخدم ورمز من 4 أرقام) يحفظ قائمتي وسجل المشاهدة وأماكن التوقف ويعيدها على أي جهاز، مع إمكانية حذف سجل المشاهدة. أُزيل تسجيل الدخول بحساب سينمانا.';
 export const LATEST_NOTES_EN =
-  'A better sign-in keyboard: Arabic, a .com key, cursor keys to edit inside the text, a one-letter capital key, and typing with the remote keys. The tab is now called Account.';
+  'An app account (username + 4-digit PIN) that keeps My List, watch history and resume points on any TV, and watch history can now be deleted. The Cinemana sign-in was removed.';
