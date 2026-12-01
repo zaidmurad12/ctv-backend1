@@ -20,6 +20,8 @@ interface Hit {
   title: string;
   year: string;
   imdb: string | null;
+  // Set for an entry opened by its link/number: what the source itself says it is ("2" = series).
+  kind?: 'movie' | 'series';
 }
 interface EpisodeRow {
   nb: string;
@@ -38,6 +40,22 @@ function asArray(value: unknown): Array<Record<string, unknown>> {
   if (Array.isArray(value)) return value as Array<Record<string, unknown>>;
   const data = (value as { data?: unknown } | null)?.data;
   return Array.isArray(data) ? (data as Array<Record<string, unknown>>) : [];
+}
+
+// A source link or entry number pasted into the search box, e.g.
+// https://cinemana.shabakaty.com/video/en/106412?showInfo=false  or just  106412.
+// Some titles only appear in a source's search for signed-in accounts, yet play for anyone who
+// asks for them by number - opening them this way is how they get linked.
+function directEntry(text: string): { sources: Array<'cee' | 'cinemana'>; nb: string } | null {
+  const trimmed = text.trim();
+  const url = trimmed.match(/^https?:\/\/([^/]+)\/.*?(\d{2,})(?:[/?#]|$)/i);
+  if (url) {
+    const host = url[1].toLowerCase();
+    if (host.includes('shabakaty')) return { sources: ['cinemana'], nb: url[2] };
+    if (host.includes('cee')) return { sources: ['cee'], nb: url[2] };
+    return null;
+  }
+  return /^\d{2,}$/.test(trimmed) ? { sources: ['cinemana', 'cee'], nb: trimmed } : null;
 }
 
 function imdbOf(url: unknown): string | null {
@@ -90,6 +108,34 @@ export function SourcePreview({
     setEpisodes(null);
     const found: Hit[] = [];
     const failures: string[] = [];
+    const direct = directEntry(text);
+    if (direct) {
+      for (const source of SOURCES.filter((src) => direct.sources.includes(src.key))) {
+        try {
+          const raw = await getJson(
+            `${source.base}/allVideoInfo/id/${encodeURIComponent(direct.nb)}`,
+          );
+          const info = (Array.isArray(raw) ? raw[0] : raw) as Record<string, unknown> | undefined;
+          if (!info || info.nb == null) continue;
+          found.push({
+            sourceKey: source.key,
+            source: source.label,
+            base: source.base,
+            nb: String(info.nb),
+            title: String(info.en_title || info.ar_title || ''),
+            year: info.year != null ? String(info.year) : '',
+            imdb: imdbOf(info.imdbUrlRef),
+            kind: String(info.kind) === '2' ? 'series' : 'movie',
+          });
+        } catch (err) {
+          failures.push(`${source.label}: ${err instanceof Error ? err.message : 'تعذّر الاتصال'}`);
+        }
+      }
+      setHits(found);
+      setError(found.length ? null : failures.join(' | ') || 'لا يوجد عمل بهذا الرقم.');
+      setSearching(false);
+      return;
+    }
     for (const source of SOURCES) {
       try {
         const rows = asArray(
@@ -185,7 +231,10 @@ export function SourcePreview({
     setError(null);
     try {
       const others = (linkedSources ?? []).filter((link) => link.source !== hit.sourceKey);
-      await onSaveLinks([...others, { source: hit.sourceKey, nb: hit.nb, kind: searchKind }]);
+      await onSaveLinks([
+        ...others,
+        { source: hit.sourceKey, nb: hit.nb, kind: hit.kind ?? searchKind },
+      ]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'فشل حفظ الربط.');
     } finally {
@@ -208,7 +257,7 @@ export function SourcePreview({
   }
 
   async function pick(hit: Hit) {
-    if (searchKind === 'movie') {
+    if ((hit.kind ?? searchKind) === 'movie') {
       await openVideo(hit.base, hit.source, hit.nb, `${title} (${hit.source})`);
       return;
     }
@@ -334,6 +383,7 @@ export function SourcePreview({
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                placeholder="اسم العمل، أو رابطه أو رقمه في سينمانا / CEE"
                 className="flex-1 px-3 py-2 rounded-lg text-xs bg-black border border-zinc-800 text-white"
               />
               <button type="submit" className={btn} disabled={searching}>
@@ -363,6 +413,12 @@ export function SourcePreview({
                     <b>{hit.source}</b>
                     <span className="flex-1">
                       {hit.title} {hit.year && `(${hit.year})`}
+                      {hit.kind && (
+                        <span className="text-zinc-500">
+                          {' '}
+                          · رقم {hit.nb} · {hit.kind === 'series' ? 'مسلسل' : 'فيلم'}
+                        </span>
+                      )}
                     </span>
                     {imdbId && hit.imdb === imdbId && (
                       <span className="text-emerald-400 text-[11px]">مطابقة مؤكدة (IMDb)</span>
