@@ -469,6 +469,12 @@ export class PersonCreditDto {
   poster?: string | null;
 
   @ApiPropertyOptional()
+  backdrop?: string | null;
+
+  @ApiPropertyOptional()
+  logo?: string | null;
+
+  @ApiPropertyOptional()
   rating?: number | null;
 
   @ApiPropertyOptional()

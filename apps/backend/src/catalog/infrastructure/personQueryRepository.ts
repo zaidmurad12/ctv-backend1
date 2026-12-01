@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { PrismaDatabaseClient } from '@ctv-platform/infrastructure';
 import { PrismaService } from '../../prisma/prismaService.js';
 import type { PersonCreditDto, PersonDetailDto } from '../dto.js';
-import { mapImagesToArtwork } from './artworkMapper.js';
+import { mapImagesToArtwork, withStoredLogo } from './artworkMapper.js';
 
 @Injectable()
 export class PersonQueryRepository {
@@ -30,13 +30,18 @@ export class PersonQueryRepository {
     for (const credit of [...person.movieCast, ...person.movieCrew]) {
       const movie = credit.movie;
       if (movie.deletedAt || movie.status !== 'PUBLISHED') continue;
+      const movieArt = withStoredLogo(mapImagesToArtwork(movie.images), movie.logo);
       movies.set(movie.id, {
         id: movie.id,
         type: 'movie',
         title: movie.title,
         titleAr: movie.titleAr,
         hasSourceMatch: movie.hasSourceMatch ?? null,
-        poster: mapImagesToArtwork(movie.images).poster ?? null,
+        poster: movieArt.poster ?? null,
+        // The landscape picture and title logo too - the app's open card shows them (it showed the
+        // vertical poster stretched sideways without them).
+        backdrop: movieArt.backdrop ?? null,
+        logo: movieArt.logo ?? null,
         rating: movie.rating === null ? null : Number(movie.rating),
         releaseDate: movie.releaseDate ? movie.releaseDate.toISOString() : null,
       });
@@ -46,13 +51,18 @@ export class PersonQueryRepository {
     for (const credit of [...person.showCast, ...person.showCrew]) {
       const show = credit.show;
       if (show.deletedAt || show.status !== 'PUBLISHED') continue;
+      const showArt = withStoredLogo(mapImagesToArtwork(show.images), show.logo);
       shows.set(show.id, {
         id: show.id,
         type: 'show',
         title: show.title,
         titleAr: show.titleAr,
         hasSourceMatch: show.hasSourceMatch ?? null,
-        poster: mapImagesToArtwork(show.images).poster ?? null,
+        poster: showArt.poster ?? null,
+        // The landscape picture and title logo too - the app's open card shows them (it showed the
+        // vertical poster stretched sideways without them).
+        backdrop: showArt.backdrop ?? null,
+        logo: showArt.logo ?? null,
         rating: show.rating === null ? null : Number(show.rating),
         releaseDate: show.releaseDate ? show.releaseDate.toISOString() : null,
       });
