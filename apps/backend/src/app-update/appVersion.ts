@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 252;
-export const LATEST_VERSION_NAME = '1.32.0-home-slider';
+export const LATEST_VERSION_CODE = 253;
+export const LATEST_VERSION_NAME = '1.32.1-slider-polish';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'تصميم جديد للصفحة الرئيسية: سلايدر كبير بصورة العمل وشعاره وقصته مع زر عرض التفاصيل، والأقسام تحته بالبوستر العمودي وبطاقة أفقية للعمل المحدد.';
+  'تحسينات السلايدر: الصورة من أعلى الشاشة، النقاط في الجهة الأخرى، زر أصغر، الانتقال للقائمة الجانبية بالسهم الأيسر، وشعار أصغر قليلًا.';
 export const LATEST_NOTES_EN =
-  'A new Home: a big slider with the title picture, logo, story and a View details button, and the rows below with portrait posters and a wide card for the focused title.';
+  'Slider polish: picture from the top of the screen, dots on the other side, a smaller button, LEFT reaches the sidebar, and a slightly smaller logo.';
