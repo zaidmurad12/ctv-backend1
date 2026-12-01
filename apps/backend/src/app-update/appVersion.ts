@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 249;
-export const LATEST_VERSION_NAME = '1.31.89-ctv-account';
+export const LATEST_VERSION_CODE = 251;
+export const LATEST_VERSION_NAME = '1.31.91-artist-cards';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'حساب خاص بالتطبيق (اسم مستخدم ورمز من 4 أرقام) يحفظ قائمتي وسجل المشاهدة وأماكن التوقف ويعيدها على أي جهاز، مع إمكانية حذف سجل المشاهدة. أُزيل تسجيل الدخول بحساب سينمانا.';
+  'عناوين الصفحات بشكل موحّد بجانب الشعار، خط فاصل في البحث، الإعدادات بعرضها السابق، ظهور الشعار دائمًا عند الإقلاع، وبطاقات أعمال الفنان تعرض الصورة العريضة.';
 export const LATEST_NOTES_EN =
-  'An app account (username + 4-digit PIN) that keeps My List, watch history and resume points on any TV, and watch history can now be deleted. The Cinemana sign-in was removed.';
+  'One page-title style next to the logo, a divider in Search, Settings back to its previous width, the logo always shown at start-up, and artist pages open cards with the wide picture.';
