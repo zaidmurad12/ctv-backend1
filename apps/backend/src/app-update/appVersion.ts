@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 246;
-export const LATEST_VERSION_NAME = '1.31.86-simple-keys';
+export const LATEST_VERSION_CODE = 247;
+export const LATEST_VERSION_NAME = '1.31.87-cinemana-account';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'تصميم بسيط جديد للوحة المفاتيح، عناوين الصفحات بجانب الشعار، قائمة أوسع في الإعدادات، وإصلاح خطأ عند تغيير خط الترجمة.';
+  'حساب سينمانا اختياري في الإعدادات: سجّل الدخول بحسابك لتظهر الأعمال المخصصة للحسابات المسجّلة، مع زر لفحص ما يفتحه الحساب.';
 export const LATEST_NOTES_EN =
-  'A new simple keyboard design, page titles next to the logo, a wider Settings menu, and a fix for an error when changing the subtitle font.';
+  'An optional Cinemana account in Settings: sign in to see titles the source only shows to signed-in accounts, with a button to check what the account unlocks.';
