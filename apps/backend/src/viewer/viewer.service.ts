@@ -118,9 +118,9 @@ export class ViewerService implements OnModuleInit {
     if (!(await bcrypt.compare(plainPin, viewer.pinHash))) {
       const failed = viewer.failedAttempts + 1;
       if (failed >= MAX_FAILED) {
+        const lockUntil = new Date(Date.now() + LOCK_MINUTES * 60_000);
         await this.prisma.client.$executeRaw`
-          update "Viewer" set "failedAttempts" = 0,
-            "lockedUntil" = now() + make_interval(mins => ${LOCK_MINUTES}) where "id" = ${viewer.id}`;
+          update "Viewer" set "failedAttempts" = 0, "lockedUntil" = ${lockUntil} where "id" = ${viewer.id}`;
         throw new HttpException('LOCKED', 423);
       }
       await this.prisma.client.$executeRaw`
