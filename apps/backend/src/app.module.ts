@@ -18,6 +18,7 @@ import { PrismaModule } from './prisma/prismaModule.js';
 import { SearchModule } from './search/search.module.js';
 import { UsersModule } from './users/users.module.js';
 import { WatchHistoryModule } from './watch-history/watchHistory.module.js';
+import { ViewerModule } from './viewer/viewer.module.js';
 import { YoutubeEmbedModule } from './youtube-embed/youtubeEmbed.module.js';
 
 @Module({
@@ -37,6 +38,7 @@ import { YoutubeEmbedModule } from './youtube-embed/youtubeEmbed.module.js';
     HealthModule,
     YoutubeEmbedModule,
     AppUpdateModule,
+    ViewerModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
