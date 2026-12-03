@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 254;
-export const LATEST_VERSION_NAME = '1.32.2-slider-left';
+export const LATEST_VERSION_CODE = 255;
+export const LATEST_VERSION_NAME = '1.33.0-home-appletv';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'السهم الأيسر من زر عرض التفاصيل ينقلك للقائمة الجانبية، السلايدر يختفي بالكامل عند النزول للأقسام، الأحدث أقرب للسلايدر، زر أكبر قليلًا، وتنقل أخف بين البطاقات.';
+  'واجهة رئيسية جديدة بأسلوب Apple TV: صورة السلايدر تملأ الشاشة، الصف الأول ببطاقات عريضة مرفوعة تحت السلايدر مباشرة، وأزرار تشغيل والتفاصيل والإضافة للمشاهدة لاحقاً.';
 export const LATEST_NOTES_EN =
-  'LEFT from View details reaches the sidebar, the slider fully hides in the rows, the first row sits closer, a slightly bigger button, and lighter card navigation.';
+  'New Apple TV style Home: full-screen slider picture, a first row of wide cards raised right under it, and Play, Details and Watch Later buttons.';
