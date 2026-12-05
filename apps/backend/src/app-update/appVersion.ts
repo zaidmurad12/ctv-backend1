@@ -7,7 +7,7 @@
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
 export const LATEST_VERSION_CODE = 267;
-export const LATEST_VERSION_NAME = '1.44.0-flip-menu';
+export const LATEST_VERSION_NAME = '1.45.0-wheel-menu';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'قائمة إعدادات أصغر وأبسط: كل إعداد سطر واحد يتغير بالأسهم داخله مثل زر المواسم، وإصلاح ظهور الأزرار بحواف مستقيمة أثناء التنقل.';
+  'قائمة إعدادات المشغل بتصميم العجلة الجديد: الإعداد الحالي في بطاقة بيضاء مع كل خياراته، والإعدادات المجاورة تظهر فوقه وتحته';
 export const LATEST_NOTES_EN =
-  'A smaller, simpler settings menu: each setting is one row that flips with the arrows inside it, like the season button, and buttons keep rounded corners while moving.';
+  'New wheel-style player settings: the current setting in a white card with all its choices, neighbours peek above and below';
