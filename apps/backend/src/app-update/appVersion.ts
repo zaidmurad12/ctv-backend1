@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 260;
-export const LATEST_VERSION_NAME = '1.38.0-dropdown-menu';
+export const LATEST_VERSION_CODE = 261;
+export const LATEST_VERSION_NAME = '1.39.0-compact-menu';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'قائمة إعدادات منسدلة في المشغل تفتح على الجودة مباشرة ويمكن النزول لباقي الأقسام، وشريط التصنيف العمري بتصميم أنظف يختفي تلقائياً ويعود عند الإيقاف والاستئناف.';
+  'قائمة إعدادات أصغر وأنيقة بأيقونات جانبية، التصنيف العمري يظهر بعد الاستئناف، الترجمة ترتفع فوق الحلقات، زر مواسم جديد، فلاتر بحث محسنة، السلايدر يعمل من القائمة الجانبية، وتخفيف الواجهة الرئيسية.';
 export const LATEST_NOTES_EN =
-  'A drop-down settings menu in the player that opens on quality with the other sections below, and a cleaner age-rating strip that hides by itself and returns on pause and resume.';
+  'A smaller, cleaner settings menu with side icons, age rating after resume, subtitles above the episode row, a new season picker, better search filters, the slider works from the sidebar, and a lighter Home.';
