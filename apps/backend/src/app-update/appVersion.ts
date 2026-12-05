@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 256;
-export const LATEST_VERSION_NAME = '1.34.0-buttons-logos';
+export const LATEST_VERSION_CODE = 257;
+export const LATEST_VERSION_NAME = '1.35.0-player-redesign';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'شعارات الأعمال على بطاقات الصف الأول، تصميم الأزرار الجديد في كل التطبيق، ظل خفيف يفصل السلايدر عن البطاقات، وحذف الواجهة القديمة لتخفيف التطبيق.';
+  'مشغل فيديو بتصميم جديد: قائمة إعدادات واحدة للجودة والترجمة والمشاهدة العائلية، تقديم وتأخير أسلس، ترجمة ترتفع فوق الشريط، معلومات الإيقاف والتصنيف العمري بحركة ناعمة. خط جديد للتطبيق، حلقات أكبر، وعلامة + للحفظ.';
 export const LATEST_NOTES_EN =
-  'Title logos on the first row cards, the new button style across the app, a faint shade between the slider and the cards, and the old browse page removed to lighten the app.';
+  'Redesigned player: one settings menu for quality, subtitles and family viewing, smoother seeking, subtitles rise above the bar, smooth pause info and age rating. New app font, bigger episodes, and + to save.';
