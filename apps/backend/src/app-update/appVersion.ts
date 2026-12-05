@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 258;
-export const LATEST_VERSION_NAME = '1.36.0-cairo-inter-menu';
+export const LATEST_VERSION_CODE = 259;
+export const LATEST_VERSION_NAME = '1.37.0-icon-menu';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'إصلاح خطأ عرض الحلقات داخل المشغل، قائمة الإعدادات تعمل الآن بتصميم جانبي جديد، عودة خط Cairo للعربي مع خط Inter الحديث للإنكليزي، وتنظيف الكود لتقليل التوقف المفاجئ.';
+  'قائمة إعدادات المشغل بأيقونات جانبية (الجودة، الترجمة، المشاهدة العائلية) تعمل بالريموت، اختفاء الشريط عند عرض الحلقات، شريط تصنيف عمري جديد مع تنبيه للآباء، حذف الأعمال من المكتبة عبر زر تعديل، ومفاتيح تشغيل بتصميم موحد.';
 export const LATEST_NOTES_EN =
-  'Fixed the error opening episodes in the player, the settings menu works again with a new side-panel design, Cairo is back for Arabic with modern Inter for English, and code cleanup for stability.';
+  'Player settings as side icons (quality, subtitles, family viewing) that work with the remote, the bar hides over episodes, a new age-rating strip with parental advisory, remove titles from the Library with Edit, and one switch style across the app.';
