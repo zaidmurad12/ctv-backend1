@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, Logger, Post, Req } from '@nestjs/comm
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { Public } from '../common/decorators/decorators.js';
+import { PrismaService } from '../prisma/prismaService.js';
 import {
   LATEST_APK_EXTERNAL_URL,
   LATEST_APK_FILENAME,
@@ -18,6 +19,8 @@ import {
 @Controller('app')
 export class AppUpdateController {
   private readonly logger = new Logger('AppCrashReport');
+
+  constructor(private readonly prismaService: PrismaService) {}
 
   @Public()
   @Get('version')
@@ -58,5 +61,35 @@ export class AppUpdateController {
       detail: str(input.detail, 4000),
     };
     this.logger.warn(JSON.stringify(report));
+    void this.keepReport({ ...report, at: new Date().toISOString() });
+  }
+
+  // The most recent reports, newest first - the service log isn't reachable from outside, so the
+  // last CRASH_KEEP reports are also kept in the Setting table to be read back here. Only what the
+  // app sends (kind, app version, TV model, Android version, message, stack) - nothing about users.
+  @Public()
+  @Get('crash-reports')
+  @ApiOperation({ summary: 'Recent crash/exit reports from the TV app' })
+  async crashReports() {
+    const row = await this.prismaService.client.setting.findUnique({ where: { key: CRASH_KEY } });
+    return row ? (JSON.parse(row.value) as unknown[]) : [];
+  }
+
+  private async keepReport(report: Record<string, string>): Promise<void> {
+    try {
+      const row = await this.prismaService.client.setting.findUnique({ where: { key: CRASH_KEY } });
+      const list = row ? (JSON.parse(row.value) as unknown[]) : [];
+      const value = JSON.stringify([report, ...list].slice(0, CRASH_KEEP));
+      await this.prismaService.client.setting.upsert({
+        where: { key: CRASH_KEY },
+        create: { key: CRASH_KEY, value, type: 'JSON' },
+        update: { value },
+      });
+    } catch (error) {
+      this.logger.error(`could not keep crash report: ${String(error)}`);
+    }
   }
 }
+
+const CRASH_KEY = 'app_crash_reports';
+const CRASH_KEEP = 100;
