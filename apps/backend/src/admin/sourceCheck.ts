@@ -187,6 +187,15 @@ export class SourceCheckService {
     return { ok: true };
   }
 
+  // Undoes promote: the title goes back to its own release date, so it leaves the front of the
+  // newest lists (and the app's "الأحدث" row) unless it really is that new.
+  async unpromote(body: MarkRecentBody): Promise<{ ok: true }> {
+    const data = { promotedAt: null };
+    if (body.type === 'movie') await this.prisma.movie.update({ where: { id: body.id }, data });
+    else await this.prisma.tVShow.update({ where: { id: body.id }, data });
+    return { ok: true };
+  }
+
   // A found match always marks the title compatible. "Not found" only ever downgrades a title that
   // wasn't already marked compatible - a title someone confirmed by hand isn't undone by one failed
   // automatic search (a source timing out, a spelling the matcher missed).
@@ -278,5 +287,12 @@ export class SourceCheckController {
   @ApiOperation({ summary: 'Move a title to the front of the newest lists' })
   promote(@Body() body: MarkRecentBody) {
     return this.service.promote(body);
+  }
+
+  @Post('unpromote')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Put a moved title back on its own release date' })
+  unpromote(@Body() body: MarkRecentBody) {
+    return this.service.unpromote(body);
   }
 }

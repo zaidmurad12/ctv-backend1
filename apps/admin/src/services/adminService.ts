@@ -306,6 +306,10 @@ export const adminService = {
     return apiRequest('admin/source-check/promote', { method: 'POST', body: { type, id } });
   },
 
+  restoreOriginalDate(type: 'movie' | 'show', id: string): Promise<{ ok: true }> {
+    return apiRequest('admin/source-check/unpromote', { method: 'POST', body: { type, id } });
+  },
+
   // The sources' newest lists, read by this browser, handled by the server like a TV's report.
   checkLatestNow(items: Array<SourceTitle>): Promise<{
     matched: number;
