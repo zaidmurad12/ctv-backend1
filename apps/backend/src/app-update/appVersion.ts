@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 269;
-export const LATEST_VERSION_NAME = '1.45.2-age-top';
+export const LATEST_VERSION_CODE = 270;
+export const LATEST_VERSION_NAME = '1.46.0-content-lang';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'عجلة الإعدادات تبدأ من الأعلى مباشرة تحت الزر، وشريط التصنيف العمري يظهر في الأعلى بعد اختفاء شريط الفيديو عند بدء التشغيل وبعد الاستئناف';
+  'خيار جديد في الإعدادات: لغة المحتوى منفصلة عن لغة القوائم (أسماء الأعمال والوصف والحلقات)، ومدة أقصر لشريط التصنيف العمري';
 export const LATEST_NOTES_EN =
-  'Settings wheel starts right under the button; the age-rating banner shows near the top once the player bars fade, at start and after resume';
+  'New setting: content language (titles, stories, episodes) apart from the menus; shorter age-rating banner';
