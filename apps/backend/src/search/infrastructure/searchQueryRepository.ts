@@ -111,6 +111,7 @@ export class SearchQueryRepository {
           movie.hasSourceMatch === true || movie.providers.some((p) => p.streams.length > 0)
             ? true
             : movie.hasSourceMatch,
+        comingSoon: movie.comingSoon === true,
       })),
     );
     const popularity = new Map<string, number>([
@@ -129,6 +130,7 @@ export class SearchQueryRepository {
         rating: show.rating === null ? null : Number(show.rating),
         releaseDate: show.releaseDate?.toISOString() ?? null,
         hasSourceMatch: show.hasSourceMatch,
+        comingSoon: show.comingSoon === true,
       })),
     ];
 

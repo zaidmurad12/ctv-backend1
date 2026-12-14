@@ -171,6 +171,11 @@ export class MovieSummaryDto {
   })
   hasSourceMatch?: boolean | null;
 
+  @ApiPropertyOptional({
+    description: 'Only a trailer is out yet (the sources list it as "- قريباً / Coming Soon")',
+  })
+  comingSoon?: boolean;
+
   @ApiProperty()
   status!: string;
 
@@ -347,6 +352,11 @@ export class ShowSummaryDto {
   })
   hasSourceMatch?: boolean | null;
 
+  @ApiPropertyOptional({
+    description: 'Only a trailer is out yet (the sources list it as "- قريباً / Coming Soon")',
+  })
+  comingSoon?: boolean;
+
   @ApiProperty()
   status!: string;
 
@@ -464,6 +474,11 @@ export class PersonCreditDto {
 
   @ApiPropertyOptional()
   hasSourceMatch?: boolean | null;
+
+  @ApiPropertyOptional({
+    description: 'Only a trailer is out yet (the sources list it as "- قريباً / Coming Soon")',
+  })
+  comingSoon?: boolean;
 
   @ApiPropertyOptional()
   poster?: string | null;

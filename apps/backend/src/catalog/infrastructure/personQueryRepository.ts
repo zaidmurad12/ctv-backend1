@@ -37,6 +37,7 @@ export class PersonQueryRepository {
         title: movie.title,
         titleAr: movie.titleAr,
         hasSourceMatch: movie.hasSourceMatch ?? null,
+        comingSoon: movie.comingSoon === true,
         poster: movieArt.poster ?? null,
         // The landscape picture and title logo too - the app's open card shows them (it showed the
         // vertical poster stretched sideways without them).
@@ -58,6 +59,7 @@ export class PersonQueryRepository {
         title: show.title,
         titleAr: show.titleAr,
         hasSourceMatch: show.hasSourceMatch ?? null,
+        comingSoon: show.comingSoon === true,
         poster: showArt.poster ?? null,
         // The landscape picture and title logo too - the app's open card shows them (it showed the
         // vertical poster stretched sideways without them).

@@ -14,6 +14,11 @@ import {
 import type { PrismaDatabaseClient } from '@ctv-platform/infrastructure';
 import { Public, Roles } from '../common/decorators/decorators.js';
 import { PrismaService } from '../prisma/prismaService.js';
+import {
+  comingSoonRecomputeSql,
+  isComingSoonTitle,
+  stripComingSoon,
+} from '../common/comingSoon.js';
 import { TmdbImportService } from './infrastructure/tmdbImportService.js';
 import { TmdbLookupService } from './infrastructure/tmdbLookupService.js';
 
@@ -123,6 +128,7 @@ const sourceKeyOf = (item: LatestSourceItem): SourceKey =>
 // the two sources number their titles independently.
 const doneKeyOf = (item: LatestSourceItem): string =>
   item.source === 'cee' ? `cee:${item.nb}` : item.nb;
+const soonOf = (item: LatestSourceItem): boolean => isComingSoonTitle(item.enTitle, item.arTitle);
 
 function imdbOf(ref?: string): string | null {
   const m = /(tt\d{6,10})/i.exec(ref ?? '');
@@ -174,17 +180,26 @@ export class SourceLatestService {
         status: true,
         matchMethod: true,
         lastAttemptAt: true,
+        enTitle: true,
+        arTitle: true,
       },
     });
+    // A trailer entry ("- قريباً") that the source has since renamed to the real film (or the other
+    // way round) is looked at again, so the title's coming-soon mark follows it.
+    const soonByKey = new Map(
+      items.map((i): [string, boolean] => [`${sourceKeyOf(i)}:${i.kind}:${i.nb}`, soonOf(i)]),
+    );
     for (const row of rows) {
+      const key = `${row.source}:${row.kind === 'SERIES' ? 'series' : 'movie'}:${row.nb}`;
+      const soonNow = soonByKey.get(key);
+      if (soonNow !== undefined && soonNow !== isComingSoonTitle(row.enTitle, row.arTitle))
+        continue;
       const recentMiss =
         row.status === 'UNMATCHED' &&
         !!row.matchMethod?.startsWith('tv-') &&
         row.lastAttemptAt != null &&
         row.lastAttemptAt > retryAfter;
-      if (row.status === 'MATCHED' || recentMiss) {
-        done.add(`${row.source}:${row.kind === 'SERIES' ? 'series' : 'movie'}:${row.nb}`);
-      }
+      if (row.status === 'MATCHED' || recentMiss) done.add(key);
     }
     return done;
   }
@@ -226,9 +241,10 @@ export class SourceLatestService {
     const done = new Set<string>();
     for (const item of body.items) {
       const key = doneKeyOf(item);
+      const seenKey = soonOf(item) ? `${key}:soon` : key;
       if (
         !/^\d+$/.test(item.nb) ||
-        (!admin && this.seen.has(key)) ||
+        (!admin && this.seen.has(seenKey)) ||
         handled.has(`${sourceKeyOf(item)}:${item.kind}:${item.nb}`)
       ) {
         skipped++;
@@ -244,7 +260,7 @@ export class SourceLatestService {
           await this.record(item, kind, 'MATCHED', found.method, found.id, sourceKeyOf(item));
           matched++;
           done.add(key);
-          this.seen.set(key, now);
+          this.seen.set(seenKey, now);
           continue;
         }
         // Left for a later call (not in `done`, so the TV sends it again) once the caps are reached.
@@ -254,7 +270,7 @@ export class SourceLatestService {
           skipped++;
           continue;
         }
-        this.seen.set(key, now);
+        this.seen.set(seenKey, now);
         const result = await this.importFromTmdb(kind, item);
         if (result === 'no-match') {
           done.add(key);
@@ -309,6 +325,7 @@ export class SourceLatestService {
         }
       }
     }
+    if (matched + imported > 0) await this.recomputeComingSoon();
     return { matched, imported, skipped, noMatch, dbFull, done: [...done] };
   }
 
@@ -397,7 +414,20 @@ export class SourceLatestService {
         });
       }
     }
+    if (results.some((r) => r.state === 'activated' || r.state === 'imported'))
+      await this.recomputeComingSoon();
     return { results, dbSizeMb };
+  }
+
+  // The coming-soon marks of every linked title, from what their source entries are called now.
+  private async recomputeComingSoon(): Promise<void> {
+    try {
+      for (const sql of comingSoonRecomputeSql()) await this.prisma.$executeRawUnsafe(sql);
+    } catch (err) {
+      this.logger.warn(
+        `coming-soon recompute failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
   }
 
   // Links the title to the source entry it was found under (the same pin the admin's source picker
@@ -407,6 +437,8 @@ export class SourceLatestService {
     id: string,
     item: SourceImportItem,
   ): Promise<void> {
+    // A trailer-only entry is not pinned: the real film usually arrives later as its own entry.
+    if (soonOf(item)) return;
     const link = [{ source: item.source, nb: item.nb, kind: item.kind }];
     const row =
       kind === 'movie'
@@ -474,7 +506,7 @@ export class SourceLatestService {
   ): Promise<string | null> {
     const year = Number(item.year) || undefined;
     const queries = [item.enTitle, item.arTitle]
-      .map((t) => (t ?? '').trim())
+      .map((t) => (stripComingSoon(t) ?? '').trim())
       .filter((t) => t.length >= 2);
     const wanted = new Set(queries.map(norm));
     if (!wanted.size) return null;
@@ -523,7 +555,7 @@ export class SourceLatestService {
     }
     const year = Number(item.year);
     const titles = [item.enTitle, item.arTitle]
-      .map((t) => (t ?? '').trim())
+      .map((t) => (stripComingSoon(t) ?? '').trim())
       .filter((t) => t.length >= 2);
     if (!titles.length || !year) return null;
     const wanted = new Set(titles.map(norm));

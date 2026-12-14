@@ -168,6 +168,9 @@ model Movie {
   // Set by the admin's "move to newest" button: the title shows first in the "recently added"
   // home row until newer titles arrive. Added at startup by PrismaService, like sourceMatchedAt.
   promotedAt         DateTime?
+  // Every source entry linked to this title is only the trailer, named "... - قريباً / Coming Soon"
+  // (common/comingSoon.ts) - the app shows a "قريباً" badge. Added and kept up by PrismaService/sourceLatest.
+  comingSoon         Boolean          @default(false)
   sourceMatchCheckedAt      DateTime?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
@@ -243,6 +246,9 @@ model TVShow {
   // Set by the admin's "move to newest" button: the title shows first in the "recently added"
   // home row until newer titles arrive. Added at startup by PrismaService, like sourceMatchedAt.
   promotedAt         DateTime?
+  // Every source entry linked to this title is only the trailer, named "... - قريباً / Coming Soon"
+  // (common/comingSoon.ts) - the app shows a "قريباً" badge. Added and kept up by PrismaService/sourceLatest.
+  comingSoon         Boolean          @default(false)
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   deletedAt          DateTime?

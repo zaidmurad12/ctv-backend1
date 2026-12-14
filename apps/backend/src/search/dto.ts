@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, MinLength } from 'class-validator';
 import { PaginationQueryDto } from '../common/dto/pagination.dto.js';
 
@@ -45,6 +45,11 @@ export class SearchResultItemDto {
   // sources (or, for a movie, it has an active stream) - so "show available titles only" keeps it.
   @ApiProperty({ required: false, nullable: true })
   hasSourceMatch?: boolean | null;
+
+  @ApiPropertyOptional({
+    description: 'Only a trailer is out yet (the sources list it as "- قريباً / Coming Soon")',
+  })
+  comingSoon?: boolean;
 }
 
 export class SuggestQueryDto {

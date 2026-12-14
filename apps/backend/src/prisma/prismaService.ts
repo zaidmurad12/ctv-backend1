@@ -1,6 +1,7 @@
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { createAppConfig, createPrismaClient } from '@ctv-platform/infrastructure';
 import type { PrismaDatabaseClient } from '@ctv-platform/infrastructure';
+import { comingSoonRecomputeSql } from '../common/comingSoon.js';
 
 /**
  * Wraps the Prisma client factory reused directly from
@@ -23,6 +24,16 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
       await this.client.$executeRawUnsafe(
         `alter table "${table}" add column if not exists "promotedAt" timestamp(3)`,
       );
+      await this.client.$executeRawUnsafe(
+        `alter table "${table}" add column if not exists "comingSoon" boolean not null default false`,
+      );
+    }
+    // Marks (and clears) the titles whose source entries are only a trailer - also catches up with
+    // what the TVs reported before this column existed.
+    try {
+      for (const sql of comingSoonRecomputeSql()) await this.client.$executeRawUnsafe(sql);
+    } catch (err) {
+      console.warn('coming-soon recompute failed', err);
     }
   }
 

@@ -367,6 +367,7 @@ export class MovieQueryRepository {
     logo?: string | null;
     promotedAt?: Date | null;
     hasSourceMatch?: boolean | null;
+    comingSoon?: boolean | null;
     genres: Parameters<typeof mapGenres>[0];
     collectionId?: string | null;
     providers: Array<{ streams: Array<{ isActive: boolean }> }>;
@@ -385,6 +386,7 @@ export class MovieQueryRepository {
       ageRating: row.ageRating,
       originalLanguage: row.originalLanguage,
       hasSourceMatch: row.hasSourceMatch ?? null,
+      comingSoon: row.comingSoon === true,
       status: row.status,
       genres: mapGenres(row.genres),
       hasPlayableStream: row.providers.some((p) => p.streams.some((s) => s.isActive)),

@@ -252,6 +252,7 @@ export class ShowQueryRepository {
     logo?: string | null;
     promotedAt?: Date | null;
     hasSourceMatch?: boolean | null;
+    comingSoon?: boolean | null;
     genres: Parameters<typeof mapGenres>[0];
   }): ShowSummaryDto {
     return {
@@ -269,6 +270,7 @@ export class ShowQueryRepository {
       ageRating: row.ageRating,
       originalLanguage: row.originalLanguage,
       hasSourceMatch: row.hasSourceMatch ?? null,
+      comingSoon: row.comingSoon === true,
       status: row.status,
       genres: mapGenres(row.genres),
       artwork: withStoredLogo(mapImagesToArtwork(row.images), row.logo),
