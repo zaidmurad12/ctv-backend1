@@ -350,7 +350,7 @@ export default function ShowDetailPage() {
             {show.seasons.length > 0 && (
               <div className="mb-5">
                 <label className="block text-xs text-zinc-500 mb-2">
-                  صور المواسم (اضغط على الموسم لتغيير صوره)
+                  صور المواسم (اضغط على الموسم لتغيير صوره من TMDB أو برابط خارجي)
                 </label>
                 <div className="flex gap-3 overflow-x-auto pb-2">
                   {show.seasons.map((season) => (

@@ -4,7 +4,8 @@ import type { ArtworkKind, ArtworkOption, ArtworkOptions } from '../lib/types';
 
 // Every poster / landscape picture / logo TMDB has for a film, series or season, as a grid: click
 // one and it is saved at once (onPick) and shows in the app. Languages can be filtered - most
-// titles have dozens of posters in many languages.
+// titles have dozens of posters in many languages. A picture from anywhere else can be given as a
+// link instead (the "external link" row), for the tab that is open.
 
 const TABS: Record<ArtworkKind, string> = {
   posters: 'البوسترات العمودية',
@@ -35,6 +36,7 @@ export default function ArtworkPicker({ title, kinds, load, current, onPick, onC
   const [lang, setLang] = useState<string>('all');
   const [saving, setSaving] = useState<string | null>(null);
   const [picked, setPicked] = useState(current);
+  const [link, setLink] = useState('');
 
   // Once per opening (the caller gives each target its own key).
   useEffect(() => {
@@ -65,7 +67,27 @@ export default function ArtworkPicker({ title, kinds, load, current, onPick, onC
     }
   }
 
+  async function saveLink() {
+    const url = link.trim();
+    if (!/^https?:\/\/\S+$/i.test(url)) {
+      setError('الرابط يجب أن يبدأ بـ http:// أو https://');
+      return;
+    }
+    setSaving(url);
+    setError(null);
+    try {
+      await onPick(tab, url);
+      setPicked((p) => ({ ...p, [tab]: url }));
+      setLink('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'فشل الحفظ.');
+    } finally {
+      setSaving(null);
+    }
+  }
+
   const wide = tab !== 'posters';
+  const linkPreview = /^https?:\/\/\S+$/i.test(link.trim()) ? link.trim() : null;
   return (
     <div
       className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
@@ -124,6 +146,35 @@ export default function ArtworkPicker({ title, kinds, load, current, onPick, onC
             ))}
           </div>
         )}
+
+        <div className="flex flex-wrap items-center gap-2 px-4 pt-3">
+          <span className="text-xs text-zinc-500">أو رابط خارجي ({TABS[tab]}):</span>
+          <input
+            dir="ltr"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void saveLink();
+            }}
+            placeholder="https://..."
+            className="flex-1 min-w-[240px] bg-black border border-zinc-800 rounded-lg py-1.5 px-3 text-sm outline-none focus:border-zinc-600"
+          />
+          {linkPreview && (
+            <img
+              src={linkPreview}
+              alt=""
+              className={`h-12 rounded-md bg-zinc-900 ${wide ? 'aspect-video' : 'aspect-[2/3]'} object-cover`}
+            />
+          )}
+          <button
+            type="button"
+            disabled={!link.trim() || !!saving}
+            onClick={() => void saveLink()}
+            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-black disabled:opacity-40"
+          >
+            {saving && saving === link.trim() ? 'جارٍ الحفظ...' : 'حفظ الرابط'}
+          </button>
+        </div>
 
         <div className="p-4 overflow-y-auto">
           {error && <p className="text-sm text-red-400 mb-3">{error}</p>}
