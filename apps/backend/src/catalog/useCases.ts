@@ -150,12 +150,22 @@ export class ShowsUseCases {
     return items;
   }
 
-  async getById(id: string): Promise<ShowDetailDto> {
+  async getById(id: string, withEpisodes = false): Promise<ShowDetailDto> {
     const show = await this.shows.findById(id);
     if (!show) {
       throw new NotFoundError('TVShow', id);
     }
-    return show;
+    if (!withEpisodes) return show;
+    // The app's series page needs every season's episodes: one query here instead of one request
+    // per season (each a few seconds against the free host and remote database).
+    const bySeason = await this.seasonsRepository.listEpisodesByShow(id);
+    return {
+      ...show,
+      seasons: show.seasons.map((season) => ({
+        ...season,
+        episodes: bySeason.get(season.id) ?? [],
+      })),
+    };
   }
 
   async seasons(id: string): Promise<SeasonSummaryDto[]> {

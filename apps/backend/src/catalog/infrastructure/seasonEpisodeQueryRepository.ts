@@ -9,6 +9,32 @@ import type {
   SubtitleResponseDto,
 } from '../dto.js';
 
+function toEpisodeSummary(row: {
+  id: string;
+  episodeNumber: number;
+  title: string;
+  titleAr: string | null;
+  overview: string | null;
+  overviewAr: string | null;
+  runtime: number | null;
+  stillImage: string | null;
+  airDate: Date | null;
+  providers: Array<{ streams: Array<{ isActive: boolean }> }>;
+}): EpisodeSummaryDto {
+  return {
+    id: row.id,
+    episodeNumber: row.episodeNumber,
+    title: row.title,
+    titleAr: row.titleAr,
+    overview: row.overview,
+    overviewAr: row.overviewAr,
+    runtime: row.runtime,
+    stillImage: row.stillImage,
+    airDate: row.airDate ? row.airDate.toISOString() : null,
+    hasPlayableStream: row.providers.some((p) => p.streams.some((s) => s.isActive)),
+  };
+}
+
 @Injectable()
 export class SeasonQueryRepository {
   private readonly prisma: PrismaDatabaseClient;
@@ -42,18 +68,23 @@ export class SeasonQueryRepository {
       include: { providers: { include: { streams: true } } },
       orderBy: { episodeNumber: 'asc' },
     });
-    return rows.map((row) => ({
-      id: row.id,
-      episodeNumber: row.episodeNumber,
-      title: row.title,
-      titleAr: row.titleAr,
-      overview: row.overview,
-      overviewAr: row.overviewAr,
-      runtime: row.runtime,
-      stillImage: row.stillImage,
-      airDate: row.airDate ? row.airDate.toISOString() : null,
-      hasPlayableStream: row.providers.some((p) => p.streams.some((s) => s.isActive)),
-    }));
+    return rows.map(toEpisodeSummary);
+  }
+
+  /** Every episode of a show in one query, by season id - GET /shows/:id?withEpisodes=1. */
+  async listEpisodesByShow(showId: string): Promise<Map<string, EpisodeSummaryDto[]>> {
+    const rows = await this.prisma.episode.findMany({
+      where: { season: { showId } },
+      include: { providers: { include: { streams: true } } },
+      orderBy: { episodeNumber: 'asc' },
+    });
+    const bySeason = new Map<string, EpisodeSummaryDto[]>();
+    for (const row of rows) {
+      const list = bySeason.get(row.seasonId) ?? [];
+      list.push(toEpisodeSummary(row));
+      bySeason.set(row.seasonId, list);
+    }
+    return bySeason;
   }
 }
 

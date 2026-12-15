@@ -314,6 +314,12 @@ export class SeasonSummaryDto {
 
   @ApiPropertyOptional({ type: () => CastMemberDto, nullable: true })
   writer?: CastMemberDto | null;
+
+  @ApiPropertyOptional({
+    type: () => [EpisodeSummaryDto],
+    description: 'Only with GET /shows/:id?withEpisodes=1',
+  })
+  episodes?: EpisodeSummaryDto[];
 }
 
 export class ShowSummaryDto {

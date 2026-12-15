@@ -62,9 +62,14 @@ export class ShowsController {
   @PublicCache()
   @Public()
   @Get(':id')
-  @ApiOperation({ summary: 'Show details, including its seasons' })
-  getById(@Param('id') id: string): Promise<ShowDetailDto> {
-    return this.showsUseCases.getById(id);
+  @ApiOperation({
+    summary: "Show details, including its seasons (withEpisodes=1: and every season's episodes)",
+  })
+  getById(
+    @Param('id') id: string,
+    @Query('withEpisodes') withEpisodes?: string,
+  ): Promise<ShowDetailDto> {
+    return this.showsUseCases.getById(id, withEpisodes === '1');
   }
 
   @PublicCache()
