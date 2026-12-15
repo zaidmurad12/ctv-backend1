@@ -339,6 +339,7 @@ export class SourceLatestService {
   ): Promise<{ results: SourceImportResult[]; dbSizeMb: number | null }> {
     let dbSizeMb = await this.databaseSizeMb();
     const results: SourceImportResult[] = [];
+    let released = false;
     for (const item of body.items) {
       const kind = item.kind === 'series' ? 'show' : 'movie';
       const base = { source: item.source, nb: item.nb };
@@ -350,15 +351,34 @@ export class SourceLatestService {
             kind === 'movie'
               ? await this.prisma.movie.findUnique({
                   where: { id: existing.id },
-                  select: { title: true, titleAr: true, status: true, hasSourceMatch: true },
+                  select: {
+                    title: true,
+                    titleAr: true,
+                    status: true,
+                    hasSourceMatch: true,
+                    comingSoon: true,
+                  },
                 })
               : await this.prisma.tVShow.findUnique({
                   where: { id: existing.id },
-                  select: { title: true, titleAr: true, status: true, hasSourceMatch: true },
+                  select: {
+                    title: true,
+                    titleAr: true,
+                    status: true,
+                    hasSourceMatch: true,
+                    comingSoon: true,
+                  },
                 });
           const title = row?.titleAr || row?.title;
           const live = row?.status === 'PUBLISHED' && row.hasSourceMatch === true;
           if (body.dryRun || live) {
+            // A title already in the app that was only a trailer, now listed in full: the entry is
+            // recorded (so its "coming soon" mark is cleared below) and the title plays from it.
+            if (!body.dryRun && row?.comingSoon && !soonOf(item)) {
+              await this.pinSource(kind, existing.id, item);
+              await this.record(item, kind, 'MATCHED', 'adm-match', existing.id, sourceKey);
+              released = true;
+            }
             results.push({ ...base, state: live ? 'published' : 'hidden', id: existing.id, title });
             continue;
           }
@@ -414,7 +434,7 @@ export class SourceLatestService {
         });
       }
     }
-    if (results.some((r) => r.state === 'activated' || r.state === 'imported'))
+    if (released || results.some((r) => r.state === 'activated' || r.state === 'imported'))
       await this.recomputeComingSoon();
     return { results, dbSizeMb };
   }
