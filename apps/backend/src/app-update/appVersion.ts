@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 281;
-export const LATEST_VERSION_NAME = '1.57.0-fixed-cursor';
+export const LATEST_VERSION_CODE = 282;
+export const LATEST_VERSION_NAME = '1.58.0-row-end';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'الواجهة الرئيسية: المؤشر يبقى ثابتاً بجوار القائمة الجانبية والبطاقات تنزلق تحته. وتحسينات الأقسام: تصنيف «الكل»، بطاقات مربعة، وأزرار اللغة والترتيب.';
+  'الواجهة الرئيسية: المؤشر يبقى في طرف الصف حتى نهايته، وفي آخر الصف تفتح البطاقة نحو اليسار مع بقاء «عرض المزيد» مكانها. بطاقات التصنيفات أصغر قليلاً وأبعد عن حافة الشاشة.';
 export const LATEST_NOTES_EN =
-  'Home: the selection stays fixed next to the sidebar while cards slide under it. Plus Sections improvements: an All genre, square tiles, language and order pickers.';
+  'Home: the selection stays at the row start until its end, where cards open to the left and View more stays put. Genre tiles are a bit smaller and further from the edge.';
