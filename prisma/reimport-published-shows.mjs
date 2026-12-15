@@ -18,10 +18,16 @@
  * runs first with its own share of the time - it used to run last, after the show queue had already
  * used the whole budget, so it never got to run at all.
  *
+ * Seasons also get their own landscape picture and cast/crew (season-extras.mjs): new seasons as
+ * they are added, and a last pass fills the seasons imported before that existed, most popular
+ * shows first, within CATALOG_SEASON_EXTRAS_BUDGET_MIN.
+ *
  * Usage: node prisma/reimport-published-shows.mjs
+ *        node prisma/reimport-published-shows.mjs --season-extras-only   (only that last pass)
  */
 import { PrismaClient } from '@prisma/client';
 import { ensureImportProvider, tmdbGet } from './bootstrap-importer.mjs';
+import { applySeasonExtras, ensureSeasonExtrasSchema } from './season-extras.mjs';
 
 const prisma = new PrismaClient();
 
@@ -37,6 +43,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const ACTIVE_SHOW_DAYS = Number(process.env.CATALOG_ACTIVE_SHOW_DAYS ?? 120);
 const DORMANT_RECHECK_DAYS = Number(process.env.CATALOG_DORMANT_RECHECK_DAYS ?? 30);
 const DORMANT_PER_RUN = Number(process.env.CATALOG_DORMANT_PER_RUN ?? 40);
+const SEASON_EXTRAS_BUDGET_MS = Number(process.env.CATALOG_SEASON_EXTRAS_BUDGET_MIN ?? 10) * 60 * 1000;
+const SEASON_EXTRAS_CONCURRENCY = Number(process.env.CATALOG_SEASON_EXTRAS_CONCURRENCY ?? 4);
+const SEASON_EXTRAS_ONLY = process.argv.includes('--season-extras-only');
+const seasonPersonCache = new Map();
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -189,7 +199,10 @@ async function refreshEpisodesOnly(show, imgBase, providerId) {
     const customDestination = show.seasonLayoutCustom ? customByCanonical.get(s.season_number) : undefined;
     const knownCanonicalEpisodes = customCanonicalEpisodes.get(s.season_number) ?? new Set();
     if (customDestination && s.season_number !== latest && knownCanonicalEpisodes.size >= (s.episode_count ?? 0)) continue;
-    const seasonData = await tmdbGet(`/tv/${show.tmdbId}/season/${s.season_number}`, { language: 'en-US' });
+    const seasonData = await tmdbGet(`/tv/${show.tmdbId}/season/${s.season_number}`, {
+      language: 'en-US',
+      append_to_response: 'credits',
+    });
     let arByNumber = new Map();
     try {
       const ar = await tmdbGet(`/tv/${show.tmdbId}/season/${s.season_number}`, { language: 'ar' });
@@ -207,11 +220,16 @@ async function refreshEpisodesOnly(show, imgBase, providerId) {
     const aired = (seasonData.episodes ?? []).filter((ep) => importable(ep.air_date));
     if (!own && aired.length === 0) continue;
     if (!show.seasonLayoutCustom) {
+      // The poster only on a new season (filled below when missing) - one picked in the admin panel stays.
+      const { poster: _poster, ...seasonUpdate } = seasonFields;
       const season = await prisma.season.upsert({
         where: { showId_seasonNumber: { showId: show.id, seasonNumber: s.season_number } },
         create: { showId: show.id, seasonNumber: s.season_number, ...seasonFields },
-        update: seasonFields,
+        update: seasonUpdate,
       });
+      await applySeasonExtras(prisma, imgBase, season.id, seasonData, seasonPersonCache).catch((err) =>
+        console.log(`  - season extras ${show.title} S${s.season_number}: ${err.message}`),
+      );
       const existingNumbers = new Set((await prisma.episode.findMany({
         where: { seasonId: season.id, episodeNumber: { in: aired.map((ep) => ep.episode_number) } },
         select: { episodeNumber: true },
@@ -250,6 +268,9 @@ async function refreshEpisodesOnly(show, imgBase, providerId) {
         },
         select: { id: true, seasonNumber: true },
       });
+      await applySeasonExtras(prisma, imgBase, season.id, seasonData, seasonPersonCache).catch((err) =>
+        console.log(`  - season extras ${show.title} part ${season.seasonNumber}: ${err.message}`),
+      );
       destination = { seasonId: season.id, seasonNumber: season.seasonNumber, episodeNumbers: new Set() };
       customByCanonical.set(s.season_number, destination);
     }
@@ -567,11 +588,95 @@ async function backfillMissingPublishedMetadata(providerId, imgBase, budgetMs) {
     `${stillMissing} episodes still marked incomplete, ${errors} errors`;
 }
 
+async function mapLimit(items, limit, fn) {
+  let index = 0;
+  async function worker() {
+    while (index < items.length) await fn(items[index++]);
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+}
+
+// Seasons imported before seasons had their own picture and cast (extrasAt still empty): most
+// popular shows first. A season TMDB can't give is marked done too, so it isn't asked again every run.
+async function backfillSeasonExtras(providerId, imgBase, budgetMs) {
+  await connectWithRetry(() => ensureSeasonExtrasSchema(prisma));
+  const started = Date.now();
+  const failed = new Set();
+  let seasonsDone = 0;
+  let pictures = 0;
+  let castLinks = 0;
+  let errors = 0;
+  while (Date.now() - started < budgetMs) {
+    const seasons = await prisma.season.findMany({
+      where: {
+        extrasAt: null,
+        id: { notIn: [...failed] },
+        show: { deletedAt: null, status: 'PUBLISHED', tmdbId: { not: null } },
+      },
+      select: {
+        id: true,
+        seasonNumber: true,
+        show: { select: { tmdbId: true, title: true, seasonLayoutCustom: true } },
+        episodes: {
+          take: 1,
+          orderBy: { episodeNumber: 'asc' },
+          select: { providers: { where: { providerId }, select: { externalId: true } } },
+        },
+      },
+      orderBy: [{ show: { popularity: 'desc' } }, { seasonNumber: 'asc' }],
+      take: 40,
+    });
+    if (seasons.length === 0) break;
+    await mapLimit(seasons, SEASON_EXTRAS_CONCURRENCY, async (season) => {
+      if (Date.now() - started >= budgetMs) return;
+      // A hand-split series (custom layout): its part's TMDB season, from the first episode's link.
+      let canonical = season.seasonNumber;
+      if (season.show.seasonLayoutCustom) {
+        const externalId = season.episodes[0]?.providers[0]?.externalId;
+        const match = externalId?.match(/-S(\d+)E\d+$/);
+        canonical = match ? Number(match[1]) : null;
+      }
+      try {
+        if (!canonical) {
+          await prisma.season.update({ where: { id: season.id }, data: { extrasAt: new Date() } });
+          return;
+        }
+        const data = await tmdbGet(`/tv/${season.show.tmdbId}/season/${canonical}`, {
+          language: 'en-US',
+          append_to_response: 'credits',
+        });
+        const added = await applySeasonExtras(prisma, imgBase, season.id, data, seasonPersonCache);
+        seasonsDone++;
+        pictures += added.pictures;
+        castLinks += added.cast + added.crew;
+      } catch (err) {
+        errors++;
+        console.log(`  - season extras ${season.show.title} S${season.seasonNumber}: ${err.message}`);
+        if (/TMDB 404/.test(err.message)) {
+          await prisma.season.update({ where: { id: season.id }, data: { extrasAt: new Date() } }).catch(() => {});
+        } else {
+          failed.add(season.id);
+        }
+      }
+    });
+  }
+  const left = await prisma.season.count({
+    where: { extrasAt: null, show: { deletedAt: null, status: 'PUBLISHED', tmdbId: { not: null } } },
+  });
+  return `season extras: ${seasonsDone} seasons filled (${pictures} pictures, ${castLinks} cast/crew links), ${left} left, ${errors} errors`;
+}
+
 async function main() {
   const started = Date.now();
   const provider = await ensureImportProvider();
   const config = await tmdbGet('/configuration');
   const imgBase = config.images.secure_base_url;
+  await connectWithRetry(() => ensureSeasonExtrasSchema(prisma));
+  if (SEASON_EXTRAS_ONLY) {
+    const summary = await backfillSeasonExtras(provider.id, imgBase, SEASON_EXTRAS_BUDGET_MS);
+    console.log(`Done. ${summary}, ${Math.round((Date.now() - started) / 60000)} min.`);
+    return;
+  }
   const metadataSummary = await backfillMissingPublishedMetadata(provider.id, imgBase, MISSING_METADATA_BUDGET_MS);
   const base = { deletedAt: null, status: 'PUBLISHED', tmdbId: { not: null } };
   const select = { id: true, tmdbId: true, title: true, seasonLayoutCustom: true };
@@ -625,12 +730,13 @@ async function main() {
     done++;
   }
 
+  const extrasSummary = await backfillSeasonExtras(provider.id, imgBase, SEASON_EXTRAS_BUDGET_MS);
   const mins = Math.round((Date.now() - started) / 60000);
   console.log(
     `Done. ${done}/${shows.length} shows refreshed, ` +
       `${newEpisodesTotal} new episodes, ${errors} errors, ${mins} min` +
       (stoppedEarly ? ', time budget reached - the rest continue next run' : '') +
-      `; ${metadataSummary}.`,
+      `; ${metadataSummary}; ${extrasSummary}.`,
   );
 }
 

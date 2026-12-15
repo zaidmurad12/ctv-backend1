@@ -963,6 +963,12 @@ export class AdminSeasonSummaryDto {
   @ApiPropertyOptional()
   name?: string | null;
 
+  @ApiPropertyOptional()
+  poster?: string | null;
+
+  @ApiPropertyOptional({ description: "The season's landscape picture" })
+  backdrop?: string | null;
+
   @ApiPropertyOptional({
     description: 'ISO date - only imported at all once started or starting within the next 7 days',
   })

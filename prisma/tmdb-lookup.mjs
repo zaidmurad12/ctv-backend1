@@ -85,7 +85,38 @@ async function main() {
     return;
   }
 
-  throw new Error('Usage: --mode=find-by-imdb|search|discover|endpoint ...');
+  // Every picture TMDB has for a title (or one of a series' seasons) - the admin panel's picture
+  // picker. --kind=movie|tv --tmdbId=N [--season=N]. For a season: its posters, its episodes'
+  // stills (landscape) and the series' own backdrops.
+  if (mode === 'images') {
+    const kind = arg('kind');
+    const tmdbId = arg('tmdbId');
+    const season = arg('season');
+    if ((kind !== 'movie' && kind !== 'tv') || !/^\d+$/.test(tmdbId ?? '')) throw new Error('Usage: --kind=movie|tv --tmdbId=N');
+    const pick = (list) =>
+      (list ?? [])
+        .map((i) => ({ path: i.file_path, lang: i.iso_639_1 ?? null, width: i.width, height: i.height, votes: i.vote_count ?? 0, rating: i.vote_average ?? 0 }))
+        .sort((a, b) => b.rating - a.rating || b.votes - a.votes)
+        .slice(0, 80);
+    if (season != null) {
+      if (!/^\d+$/.test(season)) throw new Error('Bad --season');
+      const [images, detail, show] = await Promise.all([
+        tmdbGet(`/tv/${tmdbId}/season/${season}/images`),
+        tmdbGet(`/tv/${tmdbId}/season/${season}`, { language: 'en-US' }),
+        tmdbGet(`/tv/${tmdbId}/images`),
+      ]);
+      const stills = (detail.episodes ?? [])
+        .filter((e) => e.still_path)
+        .map((e) => ({ path: e.still_path, lang: null, width: null, height: null, votes: 0, rating: 0, episode: e.episode_number }));
+      console.log(JSON.stringify({ posters: pick(images.posters), backdrops: [...stills, ...pick(show.backdrops)], logos: [] }));
+      return;
+    }
+    const images = await tmdbGet(`/${kind}/${tmdbId}/images`);
+    console.log(JSON.stringify({ posters: pick(images.posters), backdrops: pick(images.backdrops), logos: pick(images.logos) }));
+    return;
+  }
+
+  throw new Error('Usage: --mode=find-by-imdb|search|discover|endpoint|images ...');
 }
 
 main().catch((error) => {

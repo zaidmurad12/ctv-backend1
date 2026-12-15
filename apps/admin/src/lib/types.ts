@@ -280,9 +280,24 @@ export interface AdminSeasonSummaryDto {
   readonly id: string;
   readonly seasonNumber: number;
   readonly name?: string | null;
+  readonly poster?: string | null;
+  readonly backdrop?: string | null;
   readonly airDate?: string | null;
   readonly episodes: AdminEpisodeSummaryDto[];
 }
+
+// The picture picker (backend admin/artworkAdmin.ts).
+export type ArtworkKind = 'posters' | 'backdrops' | 'logos';
+export interface ArtworkOption {
+  readonly url: string;
+  readonly preview: string;
+  readonly lang: string | null;
+  readonly width: number | null;
+  readonly height: number | null;
+  readonly votes: number;
+  readonly episode?: number;
+}
+export type ArtworkOptions = Record<ArtworkKind, ArtworkOption[]>;
 
 export interface AdminShowDetailDto extends AdminShowSummaryDto {
   readonly sourceLinks?: AdminSourceLink[];

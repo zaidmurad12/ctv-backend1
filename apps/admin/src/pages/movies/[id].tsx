@@ -6,6 +6,7 @@ import {
   Download,
   Eye,
   Fingerprint,
+  Image as ImageIcon,
   Loader2,
   Plus,
   RefreshCw,
@@ -16,6 +17,7 @@ import {
 import { AdminLayout } from '../../components/Sidebar';
 import { PreviewModal } from '../../components/PreviewModal';
 import { SourcePreview } from '../../components/SourcePreview';
+import ArtworkPicker from '../../components/ArtworkPicker';
 import { useAuth } from '../../context/AuthContext';
 import { adminService } from '../../services/adminService';
 import { readSubtitleFileAsText } from '../../lib/subtitleEncoding';
@@ -23,6 +25,7 @@ import type {
   AdminMovieDetailDto,
   AdminStreamDto,
   AdminSubtitleDto,
+  ArtworkKind,
   EditableMovieStatus,
   SubtitleCandidateDto,
 } from '../../lib/types';
@@ -45,6 +48,8 @@ export default function MovieDetailPage() {
   const [poster, setPoster] = useState('');
   const [backdrop, setBackdrop] = useState('');
   const [logo, setLogo] = useState('');
+  // The picture picker (every poster/landscape picture/logo TMDB has for this film).
+  const [showPicker, setShowPicker] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reimporting, setReimporting] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -119,6 +124,17 @@ export default function MovieDetailPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  // A picture chosen in the picker is saved at once.
+  async function savePicked(kind: ArtworkKind, url: string) {
+    if (!id) return;
+    const field = kind === 'posters' ? 'poster' : kind === 'backdrops' ? 'backdrop' : 'logo';
+    await adminService.updateMovie(id, { [field]: url });
+    if (field === 'poster') setPoster(url);
+    else if (field === 'backdrop') setBackdrop(url);
+    else setLogo(url);
+    setMessage('تم حفظ الصورة.');
   }
 
   async function reimport() {
@@ -427,6 +443,14 @@ export default function MovieDetailPage() {
                 />
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setShowPicker(true)}
+              className="mb-4 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-amber-300 border border-amber-900 hover:bg-zinc-900 transition-colors"
+            >
+              <ImageIcon size={12} />
+              اختيار البوستر والصورة الأفقية والشعار من TMDB
+            </button>
             <div className="flex items-center gap-4">
               <div className="flex-1">
                 <label className="block text-xs text-zinc-500 mb-1.5">الحالة</label>
@@ -771,6 +795,16 @@ export default function MovieDetailPage() {
             />
           )}
         </>
+      )}
+      {showPicker && movie && (
+        <ArtworkPicker
+          title={movie.title}
+          kinds={['posters', 'backdrops', 'logos']}
+          load={() => adminService.artworkOptions('movies', movie.id)}
+          current={{ posters: poster, backdrops: backdrop, logos: logo }}
+          onPick={savePicked}
+          onClose={() => setShowPicker(false)}
+        />
       )}
     </AdminLayout>
   );

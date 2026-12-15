@@ -5,6 +5,17 @@ import type { TmdbCandidate } from './sourceTitleMatcher.js';
 
 const execFileAsync = promisify(execFile);
 
+export interface TmdbImageOption {
+  path: string;
+  lang: string | null;
+  width: number | null;
+  height: number | null;
+  votes: number;
+  rating: number;
+  // A season's landscape options include its episodes' stills - which episode it is.
+  episode?: number;
+}
+
 // See TmdbImportService's own comment - REPO_ROOT lets prisma/tmdb-lookup.mjs be found the same
 // way in local dev as in the Cloud Run runtime image.
 const REPO_ROOT = process.env.REPO_ROOT || process.cwd();
@@ -151,6 +162,20 @@ export class TmdbLookupService {
           };
         }),
     };
+  }
+
+  // Every picture TMDB has for a title, or for one season of a series (see tmdb-lookup.mjs `images`).
+  async images(
+    kind: 'movie' | 'tv',
+    tmdbId: string,
+    season?: number,
+  ): Promise<Record<'posters' | 'backdrops' | 'logos', TmdbImageOption[]>> {
+    const args = ['--mode=images', `--kind=${kind}`, `--tmdbId=${tmdbId}`];
+    if (season != null) args.push(`--season=${season}`);
+    const result = await this.run(args);
+    const list = (key: string) =>
+      Array.isArray(result[key]) ? (result[key] as TmdbImageOption[]) : [];
+    return { posters: list('posters'), backdrops: list('backdrops'), logos: list('logos') };
   }
 
   private async run(args: string[]): Promise<Record<string, unknown>> {

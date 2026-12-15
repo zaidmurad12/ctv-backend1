@@ -21,6 +21,7 @@
  * Usage: node prisma/bootstrap-importer.mjs   (requires TMDB_API_KEY in .env)
  */
 import path from 'node:path';
+import { applySeasonExtras, ensureSeasonExtrasSchema } from './season-extras.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { PrismaClient } from '@prisma/client';
 
@@ -110,6 +111,8 @@ const MOVIE_LIST_PATHS = ['/movie/popular', '/movie/top_rated', '/trending/movie
 const SHOW_LIST_PATHS = ['/tv/popular', '/tv/top_rated', '/trending/tv/week'];
 
 const prisma = new PrismaClient();
+// The season pictures/cast tables (season-extras.mjs), made once per run when missing.
+let seasonExtrasSchemaReady = null;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -860,7 +863,10 @@ export async function importShow(caches, imgBase, providerId, tmdbId, counters) 
   for (const s of seasons) {
     if (episodesSoFar >= MAX_EPISODES_PER_SHOW) break;
 
-    const seasonData = await tmdbGet(`/tv/${tmdbId}/season/${s.season_number}`, { language: 'en-US' });
+    const seasonData = await tmdbGet(`/tv/${tmdbId}/season/${s.season_number}`, {
+      language: 'en-US',
+      append_to_response: 'credits',
+    });
     // Skip a season entirely - no placeholder row at all - if it hasn't aired, isn't starting
     // within AIR_DATE_IMPORT_HORIZON_DAYS, or has no confirmed date yet (an unannounced future
     // season). A season already in progress (started, still airing new episodes) always passes
@@ -887,12 +893,23 @@ export async function importShow(caches, imgBase, providerId, tmdbId, counters) 
       airDate: seasonData.air_date ? new Date(seasonData.air_date) : null,
       episodeCount: seasonData.episodes?.length ?? 0,
     };
+    // The poster is only set on a new season (and filled when missing, below) - one picked in the
+    // admin panel stays.
+    const { poster: _seasonPoster, ...seasonUpdate } = seasonFields;
     const season = await prisma.season.upsert({
       where: { showId_seasonNumber: { showId: show.id, seasonNumber: s.season_number } },
       create: { showId: show.id, seasonNumber: s.season_number, ...seasonFields },
-      update: seasonFields,
+      update: seasonUpdate,
     });
     counters.seasons++;
+    // The season's landscape picture and its cast/crew (season-extras.mjs).
+    try {
+      seasonExtrasSchemaReady ??= ensureSeasonExtrasSchema(prisma);
+      await seasonExtrasSchemaReady;
+      await applySeasonExtras(prisma, imgBase, season.id, seasonData, caches.seasonPerson ?? (caches.seasonPerson = new Map()));
+    } catch (err) {
+      console.warn(`  Season extras failed for S${s.season_number}: ${err.message}`);
+    }
 
     for (const ep of seasonData.episodes ?? []) {
       if (episodesSoFar >= MAX_EPISODES_PER_SHOW) break;

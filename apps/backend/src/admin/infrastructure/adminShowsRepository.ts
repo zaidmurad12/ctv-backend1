@@ -320,6 +320,8 @@ export class AdminShowsRepository {
         id: season.id,
         seasonNumber: season.seasonNumber,
         name: season.name,
+        poster: season.poster,
+        backdrop: season.backdrop,
         airDate: season.airDate ? season.airDate.toISOString() : null,
         episodes: season.episodes.map((episode) =>
           this.toEpisodeSummary(season.seasonNumber, episode),

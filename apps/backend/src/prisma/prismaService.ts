@@ -2,6 +2,7 @@ import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/com
 import { createAppConfig, createPrismaClient } from '@ctv-platform/infrastructure';
 import type { PrismaDatabaseClient } from '@ctv-platform/infrastructure';
 import { comingSoonRecomputeSql } from '../common/comingSoon.js';
+import { SEASON_EXTRAS_SCHEMA_SQL } from './seasonExtrasSchema.js';
 
 /**
  * Wraps the Prisma client factory reused directly from
@@ -28,6 +29,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
         `alter table "${table}" add column if not exists "comingSoon" boolean not null default false`,
       );
     }
+    for (const sql of SEASON_EXTRAS_SCHEMA_SQL) await this.client.$executeRawUnsafe(sql);
     // Marks (and clears) the titles whose source entries are only a trailer - also catches up with
     // what the TVs reported before this column existed.
     try {

@@ -293,10 +293,27 @@ export class SeasonSummaryDto {
   poster?: string | null;
 
   @ApiPropertyOptional({
+    description: "The season's landscape picture (its first episode's still, or the admin's pick)",
+  })
+  backdrop?: string | null;
+
+  @ApiPropertyOptional({
     description:
       'ISO date - only imported once started or starting within 7 days, see Season.airDate',
   })
   airDate?: string | null;
+
+  @ApiPropertyOptional({
+    type: () => [CastMemberDto],
+    description: "Who is in this season (TMDB's season credits) - empty until imported",
+  })
+  cast?: CastMemberDto[];
+
+  @ApiPropertyOptional({ type: () => CastMemberDto, nullable: true })
+  director?: CastMemberDto | null;
+
+  @ApiPropertyOptional({ type: () => CastMemberDto, nullable: true })
+  writer?: CastMemberDto | null;
 }
 
 export class ShowSummaryDto {

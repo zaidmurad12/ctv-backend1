@@ -281,6 +281,12 @@ model Season {
   name           String?   @db.VarChar(500)
   overview       String?   @db.Text
   poster         String?   @db.VarChar(1000)
+  // The season's landscape picture: TMDB has none for seasons, so its first episode's still, or
+  // what the admin picked. Added at startup by PrismaService (see prisma/season-extras.mjs).
+  backdrop       String?   @db.VarChar(1000)
+  // When the season's pictures and cast/crew were last filled from TMDB (prisma/season-extras.mjs) -
+  // null = not yet, the episodes job's season pass picks it up.
+  extrasAt       DateTime?
   airDate        DateTime?
   episodeCount   Int       @default(0)
   createdAt      DateTime  @default(now())
@@ -288,6 +294,8 @@ model Season {
 
   show           TVShow    @relation(fields: [showId], references: [id], onDelete: Cascade)
   episodes       Episode[]
+  castMembers    SeasonCastMember[]
+  crewMembers    SeasonCrewMember[]
 
   @@unique([showId, seasonNumber])
   @@index([showId])
@@ -566,6 +574,8 @@ model Person {
   movieCrew     MovieCrewMember[]
   showCast      TVShowCastMember[]
   showCrew      TVShowCrewMember[]
+  seasonCast    SeasonCastMember[]
+  seasonCrew    SeasonCrewMember[]
 
   @@index([name])
   @@index([popularity])
@@ -981,6 +991,33 @@ model TVShowCastMember {
   @@id([showId, personId])
   @@index([personId])
   @@index([order])
+}
+
+// Who is in one season (TMDB's season credits) - the app shows them when that season is picked.
+// Tables created at startup by PrismaService / prisma/season-extras.mjs (no migrations here).
+model SeasonCastMember {
+  seasonId  String
+  personId  String
+  character String? @db.VarChar(500)
+  order     Int     @default(0)
+
+  season    Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  person    Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([seasonId, personId])
+  @@index([personId])
+}
+
+model SeasonCrewMember {
+  seasonId  String
+  personId  String
+  role      String  @db.VarChar(100)
+
+  season    Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  person    Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+
+  @@id([seasonId, personId, role])
+  @@index([personId])
 }
 
 model TVShowCrewMember {

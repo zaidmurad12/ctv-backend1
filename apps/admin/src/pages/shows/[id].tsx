@@ -8,6 +8,7 @@ import {
   Download,
   Eye,
   Fingerprint,
+  Image as ImageIcon,
   Loader2,
   PlayCircle,
   Plus,
@@ -20,6 +21,7 @@ import { AdminLayout } from '../../components/Sidebar';
 import { PreviewModal } from '../../components/PreviewModal';
 import { SourcePreview } from '../../components/SourcePreview';
 import { SeasonCompatibilityPanel } from '../../components/SeasonCompatibilityPanel';
+import ArtworkPicker from '../../components/ArtworkPicker';
 import { useAuth } from '../../context/AuthContext';
 import { adminService } from '../../services/adminService';
 import { readSubtitleFileAsText } from '../../lib/subtitleEncoding';
@@ -29,6 +31,7 @@ import type {
   AdminShowDetailDto,
   AdminStreamDto,
   AdminSubtitleDto,
+  ArtworkKind,
   EditableMovieStatus,
   SubtitleCandidateDto,
 } from '../../lib/types';
@@ -58,6 +61,8 @@ export default function ShowDetailPage() {
   const [status, setStatus] = useState<EditableMovieStatus>('DRAFT');
   const [poster, setPoster] = useState('');
   const [backdrop, setBackdrop] = useState('');
+  // The picture picker: the series itself, or one of its seasons.
+  const [picker, setPicker] = useState<{ seasonId?: string; label: string } | null>(null);
   const [logo, setLogo] = useState('');
   const [saving, setSaving] = useState(false);
   const [reimporting, setReimporting] = useState(false);
@@ -114,6 +119,26 @@ export default function ShowDetailPage() {
     } finally {
       setSaving(false);
     }
+  }
+
+  // A picture chosen in the picker is saved at once (the series' through its usual update, a
+  // season's through its own endpoint) and the page reloaded.
+  async function savePicked(kind: ArtworkKind, url: string) {
+    if (!id) return;
+    if (picker?.seasonId) {
+      await adminService.updateSeasonArtwork(
+        picker.seasonId,
+        kind === 'posters' ? { poster: url } : { backdrop: url },
+      );
+    } else {
+      const field = kind === 'posters' ? 'poster' : kind === 'backdrops' ? 'backdrop' : 'logo';
+      await adminService.updateShow(id, { [field]: url });
+      if (field === 'poster') setPoster(url);
+      else if (field === 'backdrop') setBackdrop(url);
+      else setLogo(url);
+    }
+    setMessage('تم حفظ الصورة.');
+    load(id);
   }
 
   async function reimport() {
@@ -314,6 +339,60 @@ export default function ShowDetailPage() {
                 />
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setPicker({ label: show.title })}
+              className="mb-4 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-amber-300 border border-amber-900 hover:bg-zinc-900 transition-colors"
+            >
+              <ImageIcon size={12} />
+              اختيار البوستر والصورة الأفقية والشعار من TMDB
+            </button>
+            {show.seasons.length > 0 && (
+              <div className="mb-5">
+                <label className="block text-xs text-zinc-500 mb-2">
+                  صور المواسم (اضغط على الموسم لتغيير صوره)
+                </label>
+                <div className="flex gap-3 overflow-x-auto pb-2">
+                  {show.seasons.map((season) => (
+                    <button
+                      key={season.id}
+                      type="button"
+                      onClick={() =>
+                        setPicker({
+                          seasonId: season.id,
+                          label: `${show.title} - الموسم ${season.seasonNumber}`,
+                        })
+                      }
+                      className="shrink-0 w-56 text-right rounded-xl border border-zinc-800 hover:border-zinc-500 bg-zinc-950 p-2 transition-colors"
+                    >
+                      <div className="flex gap-2">
+                        <div className="w-14 aspect-[2/3] rounded-md bg-zinc-900 overflow-hidden shrink-0">
+                          {season.poster && (
+                            <img
+                              src={season.poster.replace('/w500/', '/w185/')}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                          )}
+                        </div>
+                        <div className="flex-1 aspect-video rounded-md bg-zinc-900 overflow-hidden self-start">
+                          {season.backdrop && (
+                            <img
+                              src={season.backdrop.replace('/w1280/', '/w300/')}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                          )}
+                        </div>
+                      </div>
+                      <p className="mt-1.5 text-xs font-bold text-zinc-300">
+                        الموسم {season.seasonNumber}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="flex items-center gap-4">
               <div className="flex-1">
                 <label className="block text-xs text-zinc-500 mb-1.5">الحالة</label>
@@ -417,6 +496,29 @@ export default function ShowDetailPage() {
             />
           )}
         </>
+      )}
+      {picker && show && (
+        <ArtworkPicker
+          key={picker.seasonId ?? 'show'}
+          title={picker.label}
+          kinds={picker.seasonId ? ['posters', 'backdrops'] : ['posters', 'backdrops', 'logos']}
+          load={() =>
+            adminService.artworkOptions(
+              picker.seasonId ? 'seasons' : 'shows',
+              picker.seasonId ?? show.id,
+            )
+          }
+          current={
+            picker.seasonId
+              ? (() => {
+                  const season = show.seasons.find((x) => x.id === picker.seasonId);
+                  return { posters: season?.poster, backdrops: season?.backdrop };
+                })()
+              : { posters: poster, backdrops: backdrop, logos: logo }
+          }
+          onPick={savePicked}
+          onClose={() => setPicker(null)}
+        />
       )}
     </AdminLayout>
   );

@@ -138,6 +138,10 @@ export class ShowQueryRepository {
     const rows = await this.prisma.season.findMany({
       where: { showId },
       orderBy: { seasonNumber: 'asc' },
+      include: {
+        castMembers: { include: { person: true }, orderBy: { order: 'asc' }, take: 12 },
+        crewMembers: { include: { person: true } },
+      },
     });
     return rows.map((row) => ({
       id: row.id,
@@ -145,7 +149,11 @@ export class ShowQueryRepository {
       name: row.name,
       episodeCount: row.episodeCount,
       poster: row.poster,
+      backdrop: row.backdrop,
       airDate: row.airDate ? row.airDate.toISOString() : null,
+      cast: mapCast(row.castMembers),
+      director: mapDirector(row.crewMembers),
+      writer: mapWriter(row.crewMembers),
     }));
   }
 

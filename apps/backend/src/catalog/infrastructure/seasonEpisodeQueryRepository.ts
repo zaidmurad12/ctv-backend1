@@ -30,6 +30,7 @@ export class SeasonQueryRepository {
       overview: row.overview,
       episodeCount: row.episodeCount,
       poster: row.poster,
+      backdrop: row.backdrop,
       airDate: row.airDate ? row.airDate.toISOString() : null,
       episodes,
     };

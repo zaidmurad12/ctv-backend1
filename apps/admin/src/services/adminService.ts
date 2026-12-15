@@ -19,6 +19,7 @@ import type {
   AdminMovieSummaryDto,
   AdminShowDetailDto,
   AdminShowFilterOptions,
+  ArtworkOptions,
   AdminShowListParams,
   AdminShowSummaryDto,
   CreateStreamPatch,
@@ -436,6 +437,18 @@ export const adminService = {
 
   updateShow(id: string, patch: UpdateShowPatch): Promise<void> {
     return apiRequest<void>(`admin/shows/${id}`, { method: 'PATCH', body: patch });
+  },
+
+  // The picture picker: every poster/landscape picture/logo TMDB has for a film, series or season.
+  artworkOptions(kind: 'movies' | 'shows' | 'seasons', id: string): Promise<ArtworkOptions> {
+    return apiRequest<ArtworkOptions>(`admin/${kind}/${id}/artwork-options`);
+  },
+
+  updateSeasonArtwork(
+    seasonId: string,
+    patch: { poster?: string; backdrop?: string },
+  ): Promise<void> {
+    return apiRequest<void>(`admin/seasons/${seasonId}/artwork`, { method: 'PATCH', body: patch });
   },
 
   addEpisodeStream(episodeId: string, patch: CreateStreamPatch): Promise<void> {
