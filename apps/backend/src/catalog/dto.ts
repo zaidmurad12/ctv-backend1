@@ -41,6 +41,20 @@ export class CatalogListQueryDto extends PaginationQueryDto {
   )
   @IsBoolean()
   available?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Only titles whose source entries are just a trailer so far ("- قريباً")',
+  })
+  @IsOptional()
+  @Transform(({ value }) =>
+    value === 'true' || value === true
+      ? true
+      : value === 'false' || value === false
+        ? false
+        : value,
+  )
+  @IsBoolean()
+  comingSoon?: boolean;
 }
 
 export class ArtworkDto {

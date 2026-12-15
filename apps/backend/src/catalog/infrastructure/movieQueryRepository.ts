@@ -35,6 +35,7 @@ export interface MovieListParams {
   readonly minVotes?: number;
   readonly minRating?: number;
   readonly available?: boolean;
+  readonly comingSoon?: boolean;
 }
 
 @Injectable()
@@ -264,6 +265,8 @@ export class MovieQueryRepository {
 
   private buildWhere(params: MovieListParams): Record<string, unknown> {
     const where: Record<string, unknown> = { deletedAt: null, status: 'PUBLISHED' };
+    // Home's "coming soon" row: only titles that are just a trailer on the sources so far.
+    if (params.comingSoon === true) where.comingSoon = true;
     // "Available titles only" (app setting): passed the admin panel's source-compatibility check,
     // or has an active stream of its own.
     if (params.available) {
