@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 277;
-export const LATEST_VERSION_NAME = '1.53.0-full-over-trailer';
+export const LATEST_VERSION_CODE = 278;
+export const LATEST_VERSION_NAME = '1.54.0-sections';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -20,5 +20,7 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // release-assets/ + /downloads/ path instead.
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
-export const LATEST_NOTES_AR = 'شريط جديد «يعرض قريباً» فوق الأحدث يجمع الأعمال القادمة.';
-export const LATEST_NOTES_EN = 'A new Coming Soon row above Newest with the upcoming titles.';
+export const LATEST_NOTES_AR =
+  'واجهة «الأقسام» الجديدة بدل الأفلام والمسلسلات: اختر أفلام أو مسلسلات من أيقونة الأقسام، تصنيفات ملوّنة، وفلترة حسب اللغة داخل كل تصنيف.';
+export const LATEST_NOTES_EN =
+  'New Sections page replacing Movies and Series: pick Films or Series from the Sections icon, colourful genre tiles, and a language filter inside each genre.';
