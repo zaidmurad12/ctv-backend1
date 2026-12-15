@@ -1,4 +1,5 @@
 import { adminListOrderBy, isDefaultNewestSort, releasedFirstPage } from './adminListSort.js';
+import { comingSoonRecomputeSql } from '../../common/comingSoon.js';
 import { parseSourceLinks } from '../../common/sourceLinks.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { PrismaDatabaseClient } from '@ctv-platform/infrastructure';
@@ -302,6 +303,15 @@ export class AdminMoviesRepository {
         data: rest as Parameters<typeof this.prisma.movie.update>[0]['data'],
       });
     }
+    // The manual "قريباً" mark wins over the automatic one; back to automatic recomputes it.
+    if (dto.comingSoonOverride !== undefined) {
+      await this.prisma.movie.update({
+        where: { id },
+        data: { comingSoon: dto.comingSoonOverride ?? false },
+      });
+      if (dto.comingSoonOverride === null)
+        for (const sql of comingSoonRecomputeSql()) await this.prisma.$executeRawUnsafe(sql);
+    }
 
     const imageEdits: Array<{ type: 'POSTER' | 'BACKDROP' | 'LOGO'; url?: string }> = [
       { type: 'POSTER', url: poster },
@@ -568,6 +578,8 @@ export class AdminMoviesRepository {
     releaseDate: Date | null;
     featuredOrder: number | null;
     hasSourceMatch: boolean | null;
+    comingSoon?: boolean;
+    comingSoonOverride?: boolean | null;
     images: Array<{ type: string; url: string }>;
     providers: Array<{ streams: Array<{ isActive: boolean }>; subtitles: Array<unknown> }>;
   }): AdminMovieSummaryDto {
@@ -585,6 +597,8 @@ export class AdminMoviesRepository {
       hasPlayableStream: row.providers.some((p) => p.streams.some((s) => s.isActive)),
       hasSubtitles: row.providers.some((p) => p.subtitles.length > 0),
       hasSourceMatch: row.hasSourceMatch,
+      comingSoon: row.comingSoon ?? false,
+      comingSoonOverride: row.comingSoonOverride ?? null,
       featuredOrder: row.featuredOrder,
     };
   }

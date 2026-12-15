@@ -22,6 +22,7 @@ import { PreviewModal } from '../../components/PreviewModal';
 import { SourcePreview } from '../../components/SourcePreview';
 import { SeasonCompatibilityPanel } from '../../components/SeasonCompatibilityPanel';
 import ArtworkPicker from '../../components/ArtworkPicker';
+import ComingSoonSelect from '../../components/ComingSoonSelect';
 import { useAuth } from '../../context/AuthContext';
 import { adminService } from '../../services/adminService';
 import { readSubtitleFileAsText } from '../../lib/subtitleEncoding';
@@ -408,6 +409,16 @@ export default function ShowDetailPage() {
                   ))}
                 </select>
               </div>
+              <ComingSoonSelect
+                override={show.comingSoonOverride}
+                current={show.comingSoon}
+                onSave={async (value) => {
+                  if (!id) return;
+                  await adminService.updateShow(id, { comingSoonOverride: value });
+                  setMessage('تم حفظ علامة «قريباً».');
+                  load(id);
+                }}
+              />
               <button
                 type="button"
                 disabled={saving}

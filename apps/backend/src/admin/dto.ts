@@ -419,6 +419,13 @@ export class UpdateMovieDto {
   @IsBoolean()
   hasSourceMatch?: boolean | null;
 
+  // Manual "قريباً" mark: true = always coming soon, false = never, null = automatic (from the
+  // source entries' names, see common/comingSoon.ts).
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  comingSoonOverride?: boolean | null;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -505,6 +512,14 @@ export class AdminMovieSummaryDto {
       'Confirmed CEE/Cinemana source match (see Movie.hasSourceMatch) - null when hasPlayableStream is true (not applicable) or when ScheduledImportService has not checked this movie yet',
   })
   hasSourceMatch?: boolean | null;
+
+  @ApiPropertyOptional({
+    description: 'Shown with a "قريباً" mark (only a trailer on the sources)',
+  })
+  comingSoon?: boolean;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Manual "قريباً" mark, null = automatic' })
+  comingSoonOverride?: boolean | null;
 
   @ApiPropertyOptional({
     description:
@@ -816,6 +831,13 @@ export class UpdateShowDto {
   @IsBoolean()
   hasSourceMatch?: boolean | null;
 
+  // Manual "قريباً" mark: true = always coming soon, false = never, null = automatic (from the
+  // source entries' names, see common/comingSoon.ts).
+  @ApiPropertyOptional({ nullable: true })
+  @IsOptional()
+  @IsBoolean()
+  comingSoonOverride?: boolean | null;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -861,6 +883,14 @@ export class AdminShowSummaryDto {
 
   @ApiPropertyOptional({ nullable: true })
   hasSourceMatch?: boolean | null;
+
+  @ApiPropertyOptional({
+    description: 'Shown with a "قريباً" mark (only a trailer on the sources)',
+  })
+  comingSoon?: boolean;
+
+  @ApiPropertyOptional({ nullable: true, description: 'Manual "قريباً" mark, null = automatic' })
+  comingSoonOverride?: boolean | null;
 
   @ApiProperty()
   title!: string;

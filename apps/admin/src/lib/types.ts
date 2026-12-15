@@ -93,6 +93,8 @@ export interface AdminMovieSummaryDto {
   readonly hasPlayableStream: boolean;
   readonly hasSubtitles: boolean;
   readonly hasSourceMatch?: boolean | null;
+  readonly comingSoon?: boolean;
+  readonly comingSoonOverride?: boolean | null;
 }
 
 export interface AdminMovieFilterOptions {
@@ -152,6 +154,7 @@ export interface AdminSourceLink {
 export interface UpdateMoviePatch {
   sourceLinks?: AdminSourceLink[];
   hasSourceMatch?: boolean | null;
+  comingSoonOverride?: boolean | null;
   title?: string;
   titleAr?: string;
   overview?: string;
@@ -226,6 +229,8 @@ export interface UpdateSubtitlePatch {
 
 export interface AdminShowSummaryDto {
   readonly hasSourceMatch?: boolean | null;
+  readonly comingSoon?: boolean;
+  readonly comingSoonOverride?: boolean | null;
   readonly id: string;
   readonly title: string;
   readonly titleAr?: string | null;
@@ -318,6 +323,7 @@ export interface FeaturedItemInput {
 export interface UpdateShowPatch {
   sourceLinks?: AdminSourceLink[];
   hasSourceMatch?: boolean | null;
+  comingSoonOverride?: boolean | null;
   title?: string;
   titleAr?: string;
   overview?: string;

@@ -28,6 +28,9 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
       await this.client.$executeRawUnsafe(
         `alter table "${table}" add column if not exists "comingSoon" boolean not null default false`,
       );
+      await this.client.$executeRawUnsafe(
+        `alter table "${table}" add column if not exists "comingSoonOverride" boolean`,
+      );
     }
     for (const sql of SEASON_EXTRAS_SCHEMA_SQL) await this.client.$executeRawUnsafe(sql);
     // Marks (and clears) the titles whose source entries are only a trailer - also catches up with

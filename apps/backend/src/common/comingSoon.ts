@@ -32,13 +32,22 @@ export function comingSoonRecomputeSql(): string[] {
   return [
     ['Movie', 'matchedMovieId'],
     ['TVShow', 'matchedShowId'],
-  ].map(
-    ([table, column]) =>
-      `update "${table}" t set "comingSoon" = x.soon
+  ]
+    .map(
+      ([table, column]) =>
+        `update "${table}" t set "comingSoon" = x.soon
        from (select c."${column}" as id, bool_and(${SQL_TEST('enTitle')} or ${SQL_TEST('arTitle')}) as soon
              from "SourceCatalogItem" c
              where c.status = 'MATCHED' and c."${column}" is not null
              group by c."${column}") x
-       where t.id = x.id and t."comingSoon" is distinct from x.soon`,
-  );
+       where t.id = x.id and t."comingSoonOverride" is null and t."comingSoon" is distinct from x.soon`,
+    )
+    .concat(
+      // An admin's manual mark (comingSoonOverride) wins.
+      ['Movie', 'TVShow'].map(
+        (table) =>
+          `update "${table}" set "comingSoon" = "comingSoonOverride"
+         where "comingSoonOverride" is not null and "comingSoon" is distinct from "comingSoonOverride"`,
+      ),
+    );
 }

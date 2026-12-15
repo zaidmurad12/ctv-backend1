@@ -1,4 +1,5 @@
 import { adminListOrderBy, isDefaultNewestSort, releasedFirstPage } from './adminListSort.js';
+import { comingSoonRecomputeSql } from '../../common/comingSoon.js';
 import { parseSourceLinks } from '../../common/sourceLinks.js';
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { PrismaDatabaseClient } from '@ctv-platform/infrastructure';
@@ -448,6 +449,15 @@ export class AdminShowsRepository {
         data: rest as Parameters<typeof this.prisma.tVShow.update>[0]['data'],
       });
     }
+    // The manual "قريباً" mark wins over the automatic one; back to automatic recomputes it.
+    if (dto.comingSoonOverride !== undefined) {
+      await this.prisma.tVShow.update({
+        where: { id },
+        data: { comingSoon: dto.comingSoonOverride ?? false },
+      });
+      if (dto.comingSoonOverride === null)
+        for (const sql of comingSoonRecomputeSql()) await this.prisma.$executeRawUnsafe(sql);
+    }
 
     const imageEdits: Array<{ type: 'POSTER' | 'BACKDROP' | 'LOGO'; url?: string }> = [
       { type: 'POSTER', url: poster },
@@ -666,6 +676,8 @@ export class AdminShowsRepository {
     numberOfSeasons: number;
     numberOfEpisodes: number;
     hasSourceMatch: boolean | null;
+    comingSoon?: boolean;
+    comingSoonOverride?: boolean | null;
     featuredOrder: number | null;
     images: Array<{ type: string; url: string }>;
     seasons: Array<{
@@ -700,6 +712,8 @@ export class AdminShowsRepository {
       numberOfSeasons: row.numberOfSeasons,
       numberOfEpisodes: row.numberOfEpisodes,
       hasSourceMatch: row.hasSourceMatch,
+      comingSoon: row.comingSoon ?? false,
+      comingSoonOverride: row.comingSoonOverride ?? null,
       featuredOrder: row.featuredOrder,
       hasIncompleteEpisodes,
       hasAnyPlayableStream,

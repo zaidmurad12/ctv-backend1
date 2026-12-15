@@ -171,6 +171,8 @@ model Movie {
   // Every source entry linked to this title is only the trailer, named "... - قريباً / Coming Soon"
   // (common/comingSoon.ts) - the app shows a "قريباً" badge. Added and kept up by PrismaService/sourceLatest.
   comingSoon         Boolean          @default(false)
+  // The admin's manual "قريباً" mark: true/false wins over the automatic one, null = automatic.
+  comingSoonOverride Boolean?
   sourceMatchCheckedAt      DateTime?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
@@ -251,6 +253,8 @@ model TVShow {
   // Every source entry linked to this title is only the trailer, named "... - قريباً / Coming Soon"
   // (common/comingSoon.ts) - the app shows a "قريباً" badge. Added and kept up by PrismaService/sourceLatest.
   comingSoon         Boolean          @default(false)
+  // The admin's manual "قريباً" mark: true/false wins over the automatic one, null = automatic.
+  comingSoonOverride Boolean?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
   deletedAt          DateTime?
