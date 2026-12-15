@@ -23,11 +23,12 @@
  * shows first, within CATALOG_SEASON_EXTRAS_BUDGET_MIN.
  *
  * Usage: node prisma/reimport-published-shows.mjs
- *        node prisma/reimport-published-shows.mjs --season-extras-only   (only that last pass)
+ *        node prisma/reimport-published-shows.mjs --season-extras-only   (only the season passes)
+ *        node prisma/reimport-published-shows.mjs --season-art-only      (only the season pictures pass)
  */
 import { PrismaClient } from '@prisma/client';
 import { ensureImportProvider, tmdbGet } from './bootstrap-importer.mjs';
-import { applySeasonExtras, ensureSeasonExtrasSchema } from './season-extras.mjs';
+import { applySeasonExtras, assignSeasonBackdrops, ensureSeasonExtrasSchema } from './season-extras.mjs';
 
 const prisma = new PrismaClient();
 
@@ -46,7 +47,9 @@ const DORMANT_PER_RUN = Number(process.env.CATALOG_DORMANT_PER_RUN ?? 40);
 const SEASON_EXTRAS_BUDGET_MS = Number(process.env.CATALOG_SEASON_EXTRAS_BUDGET_MIN ?? 10) * 60 * 1000;
 const SEASON_EXTRAS_CONCURRENCY = Number(process.env.CATALOG_SEASON_EXTRAS_CONCURRENCY ?? 4);
 const SEASON_EXTRAS_ONLY = process.argv.includes('--season-extras-only');
+const SEASON_ART_ONLY = process.argv.includes('--season-art-only');
 const seasonPersonCache = new Map();
+const SEASON_ART_BUDGET_MS = Number(process.env.CATALOG_SEASON_ART_BUDGET_MIN ?? 10) * 60 * 1000;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -602,6 +605,10 @@ async function backfillSeasonExtras(providerId, imgBase, budgetMs) {
   await connectWithRetry(() => ensureSeasonExtrasSchema(prisma));
   const started = Date.now();
   const failed = new Set();
+  const total = await prisma.season.count({
+    where: { extrasAt: null, show: { deletedAt: null, status: 'PUBLISHED', tmdbId: { not: null } } },
+  });
+  console.log(`Season extras: ${total} seasons still to fill.`);
   let seasonsDone = 0;
   let pictures = 0;
   let castLinks = 0;
@@ -623,7 +630,9 @@ async function backfillSeasonExtras(providerId, imgBase, budgetMs) {
           select: { providers: { where: { providerId }, select: { externalId: true } } },
         },
       },
-      orderBy: [{ show: { popularity: 'desc' } }, { seasonNumber: 'asc' }],
+      // Nulls last: Postgres puts a missing popularity first in a descending sort, which sent the
+      // first run through thousands of obscure titles before the well-known ones.
+      orderBy: [{ show: { popularity: { sort: 'desc', nulls: 'last' } } }, { seasonNumber: 'asc' }],
       take: 40,
     });
     if (seasons.length === 0) break;
@@ -647,6 +656,10 @@ async function backfillSeasonExtras(providerId, imgBase, budgetMs) {
         });
         const added = await applySeasonExtras(prisma, imgBase, season.id, data, seasonPersonCache);
         seasonsDone++;
+        // Progress for whoever watches the window/log (the summary only comes at the end).
+        if (seasonsDone % 100 === 0) {
+          console.log(`  ... ${seasonsDone} seasons filled (${Math.round((Date.now() - started) / 60000)} min), last: ${season.show.title} S${season.seasonNumber}`);
+        }
         pictures += added.pictures;
         castLinks += added.cast + added.crew;
       } catch (err) {
@@ -666,15 +679,63 @@ async function backfillSeasonExtras(providerId, imgBase, budgetMs) {
   return `season extras: ${seasonsDone} seasons filled (${pictures} pictures, ${castLinks} cast/crew links), ${left} left, ${errors} errors`;
 }
 
+// Shows whose seasons haven't got their series landscape pictures yet (seasonArtAt empty: never, or
+// a season was added or filled since), most popular first - one TMDB request per show.
+async function backfillSeasonArt(imgBase, budgetMs) {
+  const started = Date.now();
+  const failed = [];
+  let shows = 0;
+  let seasons = 0;
+  let errors = 0;
+  while (Date.now() - started < budgetMs) {
+    const batch = await prisma.$queryRaw`
+      select id, "tmdbId", title, backdrop from "TVShow"
+      where "deletedAt" is null and status = 'PUBLISHED' and "tmdbId" is not null and "seasonArtAt" is null
+        and id <> all(${failed}::text[])
+      order by popularity desc nulls last
+      limit 40`;
+    if (batch.length === 0) break;
+    await mapLimit(batch, SEASON_EXTRAS_CONCURRENCY, async (show) => {
+      if (Date.now() - started >= budgetMs) return;
+      try {
+        const images = await tmdbGet(`/tv/${show.tmdbId}/images`, { include_image_language: 'null,en,ar' });
+        seasons += await assignSeasonBackdrops(prisma, imgBase, show, images);
+        shows++;
+        if (shows % 100 === 0) {
+          console.log(`  ... ${shows} shows got season pictures (${Math.round((Date.now() - started) / 60000)} min), last: ${show.title}`);
+        }
+      } catch (err) {
+        errors++;
+        console.log(`  - season pictures ${show.title}: ${err.message}`);
+        if (/TMDB 404/.test(err.message)) {
+          await prisma.$executeRaw`update "TVShow" set "seasonArtAt" = now() where id = ${show.id}`.catch(() => {});
+        } else {
+          failed.push(show.id);
+        }
+      }
+    });
+  }
+  const [{ left }] = await prisma.$queryRaw`
+    select count(*)::int as left from "TVShow"
+    where "deletedAt" is null and status = 'PUBLISHED' and "tmdbId" is not null and "seasonArtAt" is null`;
+  return `season pictures: ${shows} shows (${seasons} seasons changed), ${left} left, ${errors} errors`;
+}
+
 async function main() {
   const started = Date.now();
   const provider = await ensureImportProvider();
   const config = await tmdbGet('/configuration');
   const imgBase = config.images.secure_base_url;
   await connectWithRetry(() => ensureSeasonExtrasSchema(prisma));
+  if (SEASON_ART_ONLY) {
+    const artSummary = await backfillSeasonArt(imgBase, SEASON_ART_BUDGET_MS);
+    console.log(`Done. ${artSummary}, ${Math.round((Date.now() - started) / 60000)} min.`);
+    return;
+  }
   if (SEASON_EXTRAS_ONLY) {
     const summary = await backfillSeasonExtras(provider.id, imgBase, SEASON_EXTRAS_BUDGET_MS);
-    console.log(`Done. ${summary}, ${Math.round((Date.now() - started) / 60000)} min.`);
+    const artSummary = await backfillSeasonArt(imgBase, SEASON_ART_BUDGET_MS);
+    console.log(`Done. ${summary}; ${artSummary}, ${Math.round((Date.now() - started) / 60000)} min.`);
     return;
   }
   const metadataSummary = await backfillMissingPublishedMetadata(provider.id, imgBase, MISSING_METADATA_BUDGET_MS);
@@ -731,12 +792,13 @@ async function main() {
   }
 
   const extrasSummary = await backfillSeasonExtras(provider.id, imgBase, SEASON_EXTRAS_BUDGET_MS);
+  const artSummary = await backfillSeasonArt(imgBase, SEASON_ART_BUDGET_MS);
   const mins = Math.round((Date.now() - started) / 60000);
   console.log(
     `Done. ${done}/${shows.length} shows refreshed, ` +
       `${newEpisodesTotal} new episodes, ${errors} errors, ${mins} min` +
       (stoppedEarly ? ', time budget reached - the rest continue next run' : '') +
-      `; ${metadataSummary}; ${extrasSummary}.`,
+      `; ${metadataSummary}; ${extrasSummary}; ${artSummary}.`,
   );
 }
 

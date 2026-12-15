@@ -1,8 +1,10 @@
 /**
  * A season's own pictures and people, beyond its episodes:
  *  - poster: TMDB's poster for that season (already imported before; kept here when missing),
- *  - backdrop: a landscape picture for the season - TMDB has none for seasons, so the still of its
- *    first episode that has one (the start of the season: no spoilers),
+ *  - backdrop: TMDB has no landscape picture per season. Each season gets one of the series' own
+ *    official landscape pictures instead (assignSeasonBackdrops: season 1 the series' main one, the
+ *    next seasons the next best-rated ones). Until that runs, the still of the season's first
+ *    episode stands in,
  *  - cast and crew: TMDB's credits for that season (who is in it), linked to Person rows.
  *
  * Shared by the import of a title (bootstrap-importer.mjs importShow), the episodes job
@@ -54,6 +56,7 @@ export async function ensureSeasonExtrasSchema(prisma) {
        "role" varchar(100) not null,
        primary key ("seasonId", "personId", "role"))`,
     `create index if not exists "SeasonCrewMember_personId_idx" on "SeasonCrewMember"("personId")`,
+    `alter table "TVShow" add column if not exists "seasonArtAt" timestamp(3)`,
   ];
   for (const sql of statements) await prisma.$executeRawUnsafe(sql);
 }
@@ -147,6 +150,79 @@ export async function applySeasonExtras(prisma, imgBase, seasonId, seasonData, p
     castRows.length ? prisma.seasonCastMember.createMany({ data: castRows, skipDuplicates: true }) : { count: 0 },
     crewRows.length ? prisma.seasonCrewMember.createMany({ data: crewRows, skipDuplicates: true }) : { count: 0 },
   ]);
-  await prisma.season.update({ where: { id: seasonId }, data });
+  const updated = await prisma.season.update({ where: { id: seasonId }, data, select: { showId: true } });
+  // The show's seasons get their series pictures (again) on the next assignSeasonBackdrops pass.
+  await prisma.$executeRaw`update "TVShow" set "seasonArtAt" = null where id = ${updated.showId}`;
   return { pictures, cast: cast.count, crew: crew.count };
+}
+
+/** The file name a TMDB picture URL ends with, whatever its size (w780/w1280/original). */
+function tmdbFile(url) {
+  return url ? url.slice(url.lastIndexOf('/')) : null;
+}
+
+/**
+ * The series' landscape pictures from TMDB's /tv/{id}/images, best first: pictures without text
+ * before the ones with a title written on them, then by rating.
+ */
+export function rankSeriesBackdrops(imagesData) {
+  return (imagesData?.backdrops ?? [])
+    .filter((b) => b.file_path && (b.width ?? 1280) >= 1280)
+    .sort(
+      (a, b) =>
+        (a.iso_639_1 ? 1 : 0) - (b.iso_639_1 ? 1 : 0) ||
+        (b.vote_average ?? 0) - (a.vote_average ?? 0) ||
+        (b.vote_count ?? 0) - (a.vote_count ?? 0),
+    )
+    .map((b) => b.file_path);
+}
+
+/**
+ * Gives each season of a show its own official series landscape picture: season 1 the show's
+ * main one (the slider's), the next seasons the next pictures in rankSeriesBackdrops' order,
+ * starting over when there are more seasons than pictures; specials (season 0) last.
+ * A season keeps a picture someone chose (anything but an empty one or one of its own episodes'
+ * stills, which is what applySeasonExtras puts there). Marks the show done (seasonArtAt).
+ */
+export async function assignSeasonBackdrops(prisma, imgBase, show, imagesData) {
+  const seasons = await prisma.season.findMany({
+    where: { showId: show.id },
+    select: {
+      id: true,
+      seasonNumber: true,
+      backdrop: true,
+      episodes: { where: { stillImage: { not: null } }, select: { stillImage: true } },
+    },
+    orderBy: { seasonNumber: 'asc' },
+  });
+  const ordered = [...seasons.filter((sn) => sn.seasonNumber > 0), ...seasons.filter((sn) => sn.seasonNumber <= 0)];
+  const isAuto = (sn) =>
+    !sn.backdrop || sn.episodes.some((ep) => tmdbFile(ep.stillImage) === tmdbFile(sn.backdrop));
+  const kept = new Set(ordered.filter((sn) => !isAuto(sn)).map((sn) => tmdbFile(sn.backdrop)));
+  const main = tmdbFile(show.backdrop);
+  // The main picture as it is when it isn't a TMDB one (an admin's own link); TMDB ones at w1280.
+  const mainUrl = show.backdrop && !/image\.tmdb\.org/.test(show.backdrop) ? show.backdrop : main ? `${imgBase}w1280${main}` : null;
+  const urls = [
+    ...(mainUrl ? [mainUrl] : []),
+    ...rankSeriesBackdrops(imagesData)
+      .filter((f) => f !== main)
+      .map((f) => `${imgBase}w1280${f}`),
+  ];
+  // A picture already chosen for a season is not handed out again while others are left.
+  const free = urls.filter((u) => !kept.has(tmdbFile(u)));
+  const pool = free.length ? free : urls;
+  let changed = 0;
+  if (pool.length) {
+    let next = 0;
+    for (const season of ordered) {
+      if (!isAuto(season)) continue;
+      const url = pool[next % pool.length];
+      next++;
+      if (url === season.backdrop) continue;
+      await prisma.season.update({ where: { id: season.id }, data: { backdrop: url } });
+      changed++;
+    }
+  }
+  await prisma.$executeRaw`update "TVShow" set "seasonArtAt" = now() where id = ${show.id}`;
+  return changed;
 }

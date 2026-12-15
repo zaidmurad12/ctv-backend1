@@ -18,4 +18,6 @@ export const SEASON_EXTRAS_SCHEMA_SQL = [
      "role" varchar(100) not null,
      primary key ("seasonId", "personId", "role"))`,
   `create index if not exists "SeasonCrewMember_personId_idx" on "SeasonCrewMember"("personId")`,
+  // When the show's seasons last got their series pictures (prisma/season-extras.mjs assignSeasonBackdrops).
+  `alter table "TVShow" add column if not exists "seasonArtAt" timestamp(3)`,
 ];

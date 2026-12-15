@@ -236,6 +236,8 @@ model TVShow {
   // to match the playback sources (e.g. Money Heist as 5 parts, not TMDB's 3 seasons). A TMDB
   // reimport must not rebuild seasons/episodes from TMDB's own grouping while this is true.
   seasonLayoutCustom Boolean          @default(false)
+  // When its seasons last got their series landscape pictures (prisma/season-extras.mjs).
+  seasonArtAt        DateTime?
   // Manually marked by an admin after testing in the app (true = plays from a source, false =
   // tested and does not, null = not tested yet) - see Movie.hasSourceMatch.
   hasSourceMatch     Boolean?
