@@ -265,8 +265,16 @@ export class MovieQueryRepository {
 
   private buildWhere(params: MovieListParams): Record<string, unknown> {
     const where: Record<string, unknown> = { deletedAt: null, status: 'PUBLISHED' };
-    // Home's "coming soon" row: only titles that are just a trailer on the sources so far.
+    // Titles that are just a trailer on the sources so far: only in Home's "coming soon" row
+    // (comingSoon=true). Plain lists (Newest, Popular, the Movies/Series pages) leave them out -
+    // filtering them in the app after the fact left Newest with 4 of its 20. A search, an artist's
+    // or a collection's list still shows them.
     if (params.comingSoon === true) where.comingSoon = true;
+    else if (
+      params.comingSoon === false ||
+      (!params.search && !params.person && !params.collection)
+    )
+      where.comingSoon = false;
     // "Available titles only" (app setting): passed the admin panel's source-compatibility check,
     // or has an active stream of its own.
     if (params.available) {
