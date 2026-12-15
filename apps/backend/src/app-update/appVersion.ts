@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 272;
-export const LATEST_VERSION_NAME = '1.48.0-details-look';
+export const LATEST_VERSION_CODE = 273;
+export const LATEST_VERSION_NAME = '1.49.0-season-art';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'علامة "قريباً" تظهر في السلايدر أيضاً، وصورة صفحة العمل أوضح بنفس شكل السلايدر مع تظليل خفيف في الأسفل والطرف.';
+  'صفحة المسلسل تتبع الموسم المختار: صورته الأفقية وبوستره وممثلوه وطاقم عمله.';
 export const LATEST_NOTES_EN =
-  '"Coming soon" on the slider too; the title page picture now looks like the slider, clear with a light shade at the bottom and side.';
+  'A series page follows the selected season: its own landscape picture, poster and cast.';
