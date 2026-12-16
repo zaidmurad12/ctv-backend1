@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 286;
-export const LATEST_VERSION_NAME = '1.60.0-home-rework';
+export const LATEST_VERSION_CODE = 287;
+export const LATEST_VERSION_NAME = '1.61.0-more-page';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'إعادة بناء حركة الواجهة الرئيسية: تنقل أخف وأكثر سلاسة، المؤشر لا يخرج من الشاشة، والصورة تبقى داخل الإطار، والبوستر الأفقي يظهر دائماً. مع تنظيف التطبيق من الملفات غير المستخدمة.';
+  'صفحة «عرض المزيد»: العنوان ثابت أسفل الشعار والأعمال تتحرك تحته، والتنقل منها إلى القائمة الجانبية وزر الرئيسية يعملان بشكل صحيح. بطاقة «عرض المزيد» تصبح بيضاء عند التحديد، والبطاقة الأفقية تعرض صورة العمل دائماً.';
 export const LATEST_NOTES_EN =
-  'Rebuilt Home movement: lighter, smoother navigation, the selection never leaves the screen, pictures stay inside the outline, and the landscape card always shows. Plus a cleanup of unused files.';
+  'View more page: the title stays pinned under the logo with the titles scrolling below it, and moving to the sidebar and the Home button now work. The View more card turns white when selected, and the landscape card always shows a picture of the title.';
