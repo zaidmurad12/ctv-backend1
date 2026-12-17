@@ -213,6 +213,25 @@ export class AddHomeSectionItemDto {
   @IsOptional()
   @IsString()
   showId?: string;
+
+  // An IMDb id or title link (tt1234567 / imdb.com/title/tt1234567) - found in the catalog, or
+  // imported from TMDB when it isn't there yet.
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  imdb?: string;
+
+  // Put it first in the row instead of last.
+  @IsOptional()
+  @IsBoolean()
+  atTop?: boolean;
+}
+
+export class ReorderHomeSectionItemsDto {
+  @IsArray()
+  @ArrayMaxSize(1000)
+  @IsString({ each: true })
+  itemIds!: string[];
 }
 
 export class ImportHomeSectionDto {
@@ -509,6 +528,7 @@ export class HomeSectionsAdminService {
             releaseDate: true,
             rating: true,
             status: true,
+            poster: true,
           },
         },
         show: {
@@ -519,6 +539,7 @@ export class HomeSectionsAdminService {
             releaseDate: true,
             rating: true,
             status: true,
+            poster: true,
           },
         },
       },
@@ -533,26 +554,65 @@ export class HomeSectionsAdminService {
         year: target?.releaseDate ? target.releaseDate.getUTCFullYear() : null,
         rating: target?.rating != null ? Number(target.rating) : null,
         status: target?.status ?? null,
+        poster: target?.poster ?? null,
       };
     });
   }
 
   async addItem(id: string, dto: AddHomeSectionItemDto): Promise<void> {
     await this.mustExist(id);
-    if (!dto.movieId && !dto.showId)
-      throw new BadRequestException('movieId or showId is required.');
-    const last = await this.db.homeSectionItem.aggregate({
+    let movieId = dto.movieId ?? null;
+    let showId = dto.showId ?? null;
+    if (!movieId && !showId && dto.imdb) {
+      const imdbId = dto.imdb.match(/tt\d{6,10}/)?.[0];
+      if (!imdbId) throw new BadRequestException('Not an IMDb id or title link.');
+      const [movie, show] = await Promise.all([
+        this.db.movie.findFirst({ where: { imdbId, deletedAt: null }, select: { id: true } }),
+        this.db.tVShow.findFirst({ where: { imdbId, deletedAt: null }, select: { id: true } }),
+      ]);
+      if (movie) movieId = movie.id;
+      else if (show) showId = show.id;
+      else {
+        const [found] = await this.resolveImdbIds([imdbId]);
+        if (!found) throw new BadRequestException(`TMDB doesn't know ${imdbId}.`);
+        const internalId = await this.resolveInternalId(found, true);
+        if (!internalId) throw new BadRequestException(`${imdbId} could not be imported.`);
+        if (found.mediaType === 'movie') movieId = internalId;
+        else showId = internalId;
+      }
+    }
+    if (!movieId && !showId) throw new BadRequestException('movieId, showId or imdb is required.');
+    const duplicate = await this.db.homeSectionItem.findFirst({
+      where: { sectionId: id, ...(movieId ? { movieId } : { showId }) },
+      select: { id: true },
+    });
+    if (duplicate) throw new BadRequestException('هذا العمل موجود في القسم مسبقاً.');
+    const edge = await this.db.homeSectionItem.aggregate({
       where: { sectionId: id },
       _max: { position: true },
+      _min: { position: true },
     });
     await this.db.homeSectionItem.create({
       data: {
         sectionId: id,
-        movieId: dto.movieId ?? null,
-        showId: dto.showId ?? null,
-        position: (last._max.position ?? -1) + 1,
+        movieId,
+        showId,
+        position: dto.atTop ? (edge._min.position ?? 1) - 1 : (edge._max.position ?? -1) + 1,
       },
     });
+  }
+
+  // The whole row's new order, as the admin arranged it (drag / arrows / quick sorts).
+  async reorderItems(id: string, itemIds: string[]): Promise<void> {
+    await this.mustExist(id);
+    await this.db.$transaction(
+      itemIds.map((itemId, position) =>
+        this.db.homeSectionItem.updateMany({
+          where: { id: itemId, sectionId: id },
+          data: { position },
+        }),
+      ),
+    );
   }
 
   async removeItem(id: string, itemId: string): Promise<void> {
@@ -909,6 +969,13 @@ export class HomeSectionsAdminController {
   @HttpCode(204)
   addItem(@Param('id') id: string, @Body() dto: AddHomeSectionItemDto): Promise<void> {
     return this.service.addItem(id, dto);
+  }
+
+  @Put(':id/items/order')
+  @HttpCode(204)
+  @ApiOperation({ summary: "Set a custom row's item order (every item id, in the new order)" })
+  reorderItems(@Param('id') id: string, @Body() dto: ReorderHomeSectionItemsDto): Promise<void> {
+    return this.service.reorderItems(id, dto.itemIds);
   }
 
   @Delete(':id/items/:itemId')

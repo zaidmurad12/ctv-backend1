@@ -420,6 +420,7 @@ export interface HomeSectionItemDto {
   year: number | null;
   rating: number | null;
   status: string | null;
+  poster: string | null;
 }
 
 export interface HomeSectionImportSpec {

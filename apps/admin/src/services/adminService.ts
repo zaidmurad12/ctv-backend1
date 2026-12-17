@@ -416,8 +416,18 @@ export const adminService = {
     return apiRequest<HomeSectionItemDto[]>(`admin/home-sections/${id}/items`);
   },
 
-  addHomeSectionItem(id: string, body: { movieId?: string; showId?: string }): Promise<void> {
+  addHomeSectionItem(
+    id: string,
+    body: { movieId?: string; showId?: string; imdb?: string; atTop?: boolean },
+  ): Promise<void> {
     return apiRequest<void>(`admin/home-sections/${id}/items`, { method: 'POST', body });
+  },
+
+  reorderHomeSectionItems(id: string, itemIds: string[]): Promise<void> {
+    return apiRequest<void>(`admin/home-sections/${id}/items/order`, {
+      method: 'PUT',
+      body: { itemIds },
+    });
   },
 
   removeHomeSectionItem(id: string, itemId: string): Promise<void> {

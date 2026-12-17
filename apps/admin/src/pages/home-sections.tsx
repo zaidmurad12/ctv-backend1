@@ -10,7 +10,6 @@ import {
   Plus,
   Search,
   Trash2,
-  X,
 } from 'lucide-react';
 import { AdminLayout } from '../components/Sidebar';
 import { useAuth } from '../context/AuthContext';
@@ -897,14 +896,28 @@ function ImportForm({
   );
 }
 
+// A TMDB poster URL at thumbnail size (stored ones are w500 / original).
+function thumb(url: string | null | undefined): string | null {
+  return url ? url.replace(/\/t\/p\/[^/]+\//, '/t/p/w92/') : null;
+}
+
+type SearchHit = (AdminMovieSummaryDto | AdminShowSummaryDto) & { kindTag: 'movie' | 'show' };
+
+// A custom row's own titles: drag them (or use the arrows / position box) to reorder, quick-sort
+// the whole row, remove, and add from the catalog search or by IMDb link. Every change is saved at once.
 function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChanged: () => void }) {
   const [items, setItems] = useState<HomeSectionItemDto[]>([]);
   const [search, setSearch] = useState('');
-  const [type, setType] = useState<'movie' | 'show'>('movie');
-  const [results, setResults] = useState<
-    Array<(AdminMovieSummaryDto | AdminShowSummaryDto) & { kindTag: 'movie' | 'show' }>
-  >([]);
+  const [type, setType] = useState<'all' | 'movie' | 'show'>('all');
+  const [results, setResults] = useState<SearchHit[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [atTop, setAtTop] = useState(false);
+  const [imdb, setImdb] = useState('');
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
 
   function load() {
     adminService
@@ -914,108 +927,323 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
   }
   useEffect(load, [section.id, section.itemCount]);
 
+  function flash(text: string) {
+    setNote(text);
+    setTimeout(() => setNote((current) => (current === text ? null : current)), 2000);
+  }
+
+  // Shows the new order straight away and saves it; on failure the server's order comes back.
+  function saveOrder(next: HomeSectionItemDto[]) {
+    setItems(next);
+    setError(null);
+    adminService
+      .reorderHomeSectionItems(
+        section.id,
+        next.map((item) => item.itemId),
+      )
+      .then(() => flash('تم حفظ الترتيب.'))
+      .catch((err) => {
+        setError(err instanceof Error ? err.message : 'تعذّر حفظ الترتيب.');
+        load();
+      });
+  }
+
+  function moveTo(from: number, to: number) {
+    const target = Math.max(0, Math.min(items.length - 1, to));
+    if (from === target) return;
+    const next = [...items];
+    const [moved] = next.splice(from, 1);
+    next.splice(target, 0, moved!);
+    saveOrder(next);
+  }
+
+  function quickSort(kind: 'rating' | 'newest' | 'oldest' | 'title' | 'reverse') {
+    const next = [...items];
+    if (kind === 'reverse') next.reverse();
+    else if (kind === 'title') next.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+    else {
+      const key = (item: HomeSectionItemDto) => (kind === 'rating' ? item.rating : item.year);
+      const dir = kind === 'oldest' ? -1 : 1;
+      next.sort((a, b) => {
+        const x = key(a);
+        const y = key(b);
+        if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
+        return dir * (y - x);
+      });
+    }
+    saveOrder(next);
+  }
+
   async function runSearch(event: React.FormEvent) {
     event.preventDefault();
     if (!search.trim()) return;
+    setSearching(true);
+    setError(null);
     try {
-      if (type === 'movie') {
-        const r = await adminService.listMovies({
-          search: search.trim(),
-          limit: 8,
-          status: 'PUBLISHED',
-        });
-        setResults(r.items.map((m) => ({ ...m, kindTag: 'movie' as const })));
-      } else {
-        const r = await adminService.listShows({
-          search: search.trim(),
-          limit: 8,
-          status: 'PUBLISHED',
-        });
-        setResults(r.items.map((s) => ({ ...s, kindTag: 'show' as const })));
-      }
+      const query = { search: search.trim(), limit: 10, status: 'PUBLISHED' as const };
+      const [movies, shows] = await Promise.all([
+        type === 'show' ? null : adminService.listMovies(query),
+        type === 'movie' ? null : adminService.listShows(query),
+      ]);
+      setResults([
+        ...(movies?.items ?? []).map((m) => ({ ...m, kindTag: 'movie' as const })),
+        ...(shows?.items ?? []).map((sh) => ({ ...sh, kindTag: 'show' as const })),
+      ]);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'فشل البحث.');
+    } finally {
+      setSearching(false);
     }
   }
 
-  async function add(result: (typeof results)[number]) {
+  async function add(body: { movieId?: string; showId?: string; imdb?: string }) {
+    setAdding(true);
+    setError(null);
     try {
-      await adminService.addHomeSectionItem(
-        section.id,
-        result.kindTag === 'movie' ? { movieId: result.id } : { showId: result.id },
-      );
+      await adminService.addHomeSectionItem(section.id, { ...body, atTop });
       load();
       onChanged();
+      flash(atTop ? 'أُضيف في بداية القسم.' : 'أُضيف في نهاية القسم.');
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'فشلت الإضافة.');
+      return false;
+    } finally {
+      setAdding(false);
     }
   }
 
   async function remove(itemId: string) {
-    await adminService.removeHomeSectionItem(section.id, itemId);
-    load();
-    onChanged();
+    setItems((current) => current.filter((item) => item.itemId !== itemId));
+    try {
+      await adminService.removeHomeSectionItem(section.id, itemId);
+      onChanged();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'فشل الحذف.');
+      load();
+    }
   }
 
+  const inSection = new Set(items.map((item) => `${item.type}:${item.id}`));
+
   return (
-    <div className="mt-3 border-t border-zinc-800 pt-3">
-      <form onSubmit={runSearch} className="flex gap-2 mb-2">
-        <select
-          value={type}
-          onChange={(e) => setType(e.target.value as 'movie' | 'show')}
-          className={inputCls}
+    <div className="mt-3 border-t border-zinc-800 pt-3 space-y-3">
+      {/* Adding */}
+      <div className="space-y-2">
+        <form onSubmit={runSearch} className="flex gap-2">
+          <select
+            value={type}
+            onChange={(e) => setType(e.target.value as 'all' | 'movie' | 'show')}
+            className={inputCls}
+          >
+            <option value="all">الكل</option>
+            <option value="movie">أفلام</option>
+            <option value="show">مسلسلات</option>
+          </select>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="ابحث في الكتالوج لإضافة عمل"
+            className={`${inputCls} flex-1`}
+          />
+          <button className={btnCls} type="submit" disabled={searching}>
+            {searching ? <Loader2 size={12} className="animate-spin" /> : <Search size={12} />}
+          </button>
+        </form>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!imdb.trim()) return;
+            void add({ imdb: imdb.trim() }).then((ok) => ok && setImdb(''));
+          }}
+          className="flex gap-2"
         >
-          <option value="movie">فيلم</option>
-          <option value="show">مسلسل</option>
-        </select>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="ابحث في الكتالوج لإضافة عمل"
-          className={`${inputCls} flex-1`}
-        />
-        <button className={btnCls} type="submit">
-          <Search size={12} />
-        </button>
-      </form>
-      {results.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-3">
-          {results.map((r) => (
+          <input
+            value={imdb}
+            onChange={(e) => setImdb(e.target.value)}
+            placeholder="أو الصق رابط IMDb أو رقم tt (يُستورد إن لم يكن في الكتالوج)"
+            className={`${inputCls} flex-1`}
+            dir="ltr"
+          />
+          <button className={btnCls} type="submit" disabled={adding || !/tt\d{6,10}/.test(imdb)}>
+            {adding ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
+          </button>
+        </form>
+        <label className="text-[11px] text-zinc-400 flex items-center gap-2">
+          <input type="checkbox" checked={atTop} onChange={(e) => setAtTop(e.target.checked)} />
+          أضف في بداية القسم (بدلاً من نهايته)
+        </label>
+        {results.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            {results.map((r) => {
+              const already = inSection.has(`${r.kindTag}:${r.id}`);
+              const poster = thumb((r as { poster?: string | null }).poster);
+              const year = r.releaseDate ? new Date(r.releaseDate).getUTCFullYear() : null;
+              return (
+                <button
+                  key={`${r.kindTag}:${r.id}`}
+                  disabled={already || adding}
+                  onClick={() =>
+                    void add(r.kindTag === 'movie' ? { movieId: r.id } : { showId: r.id })
+                  }
+                  className={`text-start rounded-lg border p-1.5 text-[11px] ${
+                    already
+                      ? 'border-emerald-900 opacity-50 cursor-default'
+                      : 'border-zinc-800 hover:border-zinc-500 hover:bg-zinc-900'
+                  }`}
+                >
+                  <div className="aspect-[2/3] bg-zinc-900 rounded mb-1 overflow-hidden">
+                    {poster && <img src={poster} alt="" className="w-full h-full object-cover" />}
+                  </div>
+                  <div className="truncate">{r.titleAr || r.title}</div>
+                  <div className="text-zinc-500">
+                    {r.kindTag === 'movie' ? 'فيلم' : 'مسلسل'}
+                    {year ? ` · ${year}` : ''}
+                    {already ? ' · موجود' : ''}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {error && <p className="text-xs text-red-400">{error}</p>}
+      {note && <p className="text-xs text-emerald-400">{note}</p>}
+
+      {/* Quick sorts */}
+      {items.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+          <span className="text-zinc-500">ترتيب سريع:</span>
+          {(
+            [
+              ['rating', 'الأعلى تقييماً'],
+              ['newest', 'الأحدث سنة'],
+              ['oldest', 'الأقدم سنة'],
+              ['title', 'أبجدياً'],
+              ['reverse', 'عكس الترتيب'],
+            ] as const
+          ).map(([kind, label]) => (
             <button
-              key={r.id}
-              onClick={() => void add(r)}
-              className="px-2 py-1 rounded-md bg-zinc-900 hover:bg-zinc-800 text-[11px]"
+              key={kind}
+              onClick={() => quickSort(kind)}
+              className="px-2 py-1 rounded-md border border-zinc-800 hover:bg-zinc-800"
             >
-              <Plus size={10} className="inline me-1" />
-              {r.titleAr || r.title}
+              {label}
             </button>
           ))}
+          <span className="text-zinc-600 ms-auto">
+            {items.length} عمل · اسحب العمل لتغيير مكانه
+          </span>
         </div>
       )}
-      {error && <p className="text-xs text-red-400 mb-2">{error}</p>}
-      <div className="grid gap-1 max-h-72 overflow-y-auto">
-        {items.map((item, index) => (
-          <div
-            key={item.itemId}
-            className="flex items-center gap-2 text-xs bg-zinc-900/60 rounded-md px-2 py-1"
-          >
-            <span className="text-zinc-600 w-6">{index + 1}</span>
-            <span className="flex-1 truncate">
-              {item.title} {item.year ? `(${item.year})` : ''}{' '}
-              {item.rating != null && `· ★ ${item.rating.toFixed(1)}`}
-              {item.status && item.status !== 'PUBLISHED' && (
-                <span className="text-amber-400 ms-2">لن يظهر: {item.status}</span>
-              )}
-            </span>
-            <span className="text-zinc-500">{item.type === 'movie' ? 'فيلم' : 'مسلسل'}</span>
-            <button
-              onClick={() => void remove(item.itemId)}
-              className="text-zinc-500 hover:text-red-400"
+
+      {/* The row itself */}
+      <div className="grid gap-1 max-h-[36rem] overflow-y-auto">
+        {items.map((item, index) => {
+          const poster = thumb(item.poster);
+          return (
+            <div
+              key={item.itemId}
+              draggable
+              onDragStart={(e) => {
+                setDragIndex(index);
+                e.dataTransfer.effectAllowed = 'move';
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                if (overIndex !== index) setOverIndex(index);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragIndex != null) moveTo(dragIndex, index);
+                setDragIndex(null);
+                setOverIndex(null);
+              }}
+              onDragEnd={() => {
+                setDragIndex(null);
+                setOverIndex(null);
+              }}
+              className={`flex items-center gap-2 text-xs rounded-md px-2 py-1 cursor-grab ${
+                dragIndex === index
+                  ? 'opacity-40'
+                  : overIndex === index && dragIndex != null
+                    ? 'bg-zinc-700'
+                    : 'bg-zinc-900/60'
+              }`}
             >
-              <X size={13} />
-            </button>
-          </div>
-        ))}
+              <span className="text-zinc-600 select-none">⋮⋮</span>
+              <input
+                key={`${item.itemId}:${index}`}
+                defaultValue={index + 1}
+                onBlur={(e) => {
+                  const to = Number(e.target.value);
+                  if (Number.isInteger(to) && to >= 1) moveTo(index, to - 1);
+                  else e.target.value = String(index + 1);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                }}
+                title="اكتب رقم المكان الجديد ثم Enter"
+                className="w-10 px-1 py-0.5 rounded bg-black border border-zinc-800 text-center"
+                dir="ltr"
+              />
+              <div className="w-7 h-10 bg-zinc-800 rounded overflow-hidden shrink-0">
+                {poster && <img src={poster} alt="" className="w-full h-full object-cover" />}
+              </div>
+              <span className="flex-1 truncate">
+                {item.title} {item.year ? `(${item.year})` : ''}{' '}
+                {item.rating != null && `· ★ ${item.rating.toFixed(1)}`}
+                {item.status && item.status !== 'PUBLISHED' && (
+                  <span className="text-amber-400 ms-2">لن يظهر: {item.status}</span>
+                )}
+                {index >= section.maxItems && (
+                  <span className="text-zinc-500 ms-2">(في "عرض المزيد")</span>
+                )}
+              </span>
+              <span className="text-zinc-500">{item.type === 'movie' ? 'فيلم' : 'مسلسل'}</span>
+              <button
+                onClick={() => moveTo(index, 0)}
+                disabled={index === 0}
+                title="إلى البداية"
+                className="text-zinc-500 hover:text-white disabled:opacity-20"
+              >
+                <ChevronUp size={13} />
+              </button>
+              <button
+                onClick={() => moveTo(index, index - 1)}
+                disabled={index === 0}
+                title="للأعلى"
+                className="text-zinc-500 hover:text-white disabled:opacity-20"
+              >
+                <ArrowUp size={13} />
+              </button>
+              <button
+                onClick={() => moveTo(index, index + 1)}
+                disabled={index === items.length - 1}
+                title="للأسفل"
+                className="text-zinc-500 hover:text-white disabled:opacity-20"
+              >
+                <ArrowDown size={13} />
+              </button>
+              <button
+                onClick={() => moveTo(index, items.length - 1)}
+                disabled={index === items.length - 1}
+                title="إلى النهاية"
+                className="text-zinc-500 hover:text-white disabled:opacity-20"
+              >
+                <ChevronDown size={13} />
+              </button>
+              <button
+                onClick={() => void remove(item.itemId)}
+                title="حذف من القسم"
+                className="text-zinc-500 hover:text-red-400"
+              >
+                <Trash2 size={13} />
+              </button>
+            </div>
+          );
+        })}
         {items.length === 0 && <p className="text-xs text-zinc-500">لا توجد عناصر بعد.</p>}
       </div>
     </div>
@@ -1121,8 +1349,31 @@ export default function HomeSectionsPage() {
           تقييماً)، وأضف صفوفاً جديدة من قوائم TMDB الجاهزة أو اختر أعمالها يدوياً.
         </p>
 
-        {error && <p className="text-xs text-red-400 mb-3">{error}</p>}
-        {message && <p className="text-xs text-emerald-400 mb-3">{message}</p>}
+        {/* Pinned to the bottom of the screen: the buttons that report here sit far down the page,
+            and a message printed up here was out of sight - the buttons seemed to do nothing. */}
+        {(error || message || busy) && (
+          <div
+            className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs font-bold shadow-2xl border flex items-center gap-3 ${
+              error
+                ? 'bg-red-950 border-red-800 text-red-200'
+                : 'bg-emerald-950 border-emerald-800 text-emerald-200'
+            }`}
+          >
+            {busy && !error && <Loader2 size={12} className="animate-spin" />}
+            <span>{error ?? message ?? 'جارٍ التنفيذ...'}</span>
+            {!busy && (
+              <button
+                onClick={() => {
+                  setError(null);
+                  setMessage(null);
+                }}
+                className="opacity-60 hover:opacity-100"
+              >
+                ✕
+              </button>
+            )}
+          </div>
+        )}
 
         <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-5 mb-6 space-y-3">
           <h2 className="text-sm font-black">السلايدر (أعلى الشاشة الرئيسية)</h2>
@@ -1209,6 +1460,11 @@ export default function HomeSectionsPage() {
                 <option value="empty">فارغ (أختار الأعمال يدوياً)</option>
               </select>
             </div>
+            {(!newTitleAr.trim() || !newTitleEn.trim()) && (
+              <p className="text-[11px] text-amber-400">
+                اكتب اسم القسم بالعربية والإنجليزية أولاً (هكذا يظهر عنوان الصف في التطبيق).
+              </p>
+            )}
             {newFill === 'tmdb' ? (
               <ImportForm
                 busy={busy}
