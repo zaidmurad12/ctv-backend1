@@ -25,6 +25,12 @@ export interface HomeSectionDto {
   hasMore: boolean;
 }
 
+// Setting row naming the home section whose titles fill the app's top slider (/movies/featured)
+// instead of the admin's hand-picked banner titles / the newest titles. Absent = the old behaviour.
+export const HERO_SECTION_SETTING = 'home.heroSectionId';
+// How many titles the slider shows when it comes from a section.
+const HERO_SECTION_ITEMS = 10;
+
 // How recently a series' new season must have premiered to count as "recently added".
 const NEW_SEASON_DAYS = 21;
 // Only titles released within this long count as "recently added" - an old film a source has just
@@ -281,12 +287,35 @@ export class HomeSectionsUseCases {
     return result;
   }
 
+  // The section the admin chose to feed the slider, if any (it may be hidden from the home rows).
+  async heroSectionId(): Promise<string | null> {
+    const row = await this.prismaService.client.setting.findUnique({
+      where: { key: HERO_SECTION_SETTING },
+    });
+    return row?.value || null;
+  }
+
+  // The slider's titles from that section - only ones that play (a slider title that can't be
+  // watched is worse than the fallback). Null when no section is set, it's gone, or nothing in it
+  // plays: the caller then falls back to the usual banner picks.
+  async heroItems(): Promise<FeaturedItemDto[] | null> {
+    const id = await this.heroSectionId();
+    if (!id) return null;
+    const items = await this.fullItems(id, HERO_SECTION_ITEMS, true, true);
+    return items.length > 0 ? items : null;
+  }
+
   // The app's "View more" screen - a section's fuller list, past whatever its own maxItems normally
   // caps the home row display at. Built-in kinds (RECENT/POPULAR/TOP_RATED/SERIES) return nothing
   // here - the app already knows how to fetch those itself directly from /movies and /shows.
-  async fullItems(id: string, limit: number, available = false): Promise<FeaturedItemDto[]> {
+  async fullItems(
+    id: string,
+    limit: number,
+    available = false,
+    includeHidden = false,
+  ): Promise<FeaturedItemDto[]> {
     const section = await this.prismaService.client.homeSection.findFirst({
-      where: { id, isVisible: true },
+      where: includeHidden ? { id } : { id, isVisible: true },
       include: { items: { orderBy: { position: 'asc' } } },
     });
     if (!section) return [];

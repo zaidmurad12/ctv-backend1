@@ -36,7 +36,7 @@ import {
 import { Roles } from '../common/decorators/decorators.js';
 import { PrismaService } from '../prisma/prismaService.js';
 import { TmdbImportService } from './infrastructure/tmdbImportService.js';
-import { HomeSectionsUseCases } from '../catalog/homeSections.js';
+import { HERO_SECTION_SETTING, HomeSectionsUseCases } from '../catalog/homeSections.js';
 import { parseSectionRule } from '../common/sectionRule.js';
 import { TmdbLookupService } from './infrastructure/tmdbLookupService.js';
 
@@ -190,6 +190,13 @@ export class UpdateHomeSectionDto {
   @Min(1)
   @Max(100)
   maxItems?: number;
+}
+
+export class HeroSectionDto {
+  // null = no section: the slider goes back to the hand-picked banner titles / the newest titles.
+  @IsOptional()
+  @IsString()
+  sectionId?: string | null;
 }
 
 export class ReorderHomeSectionsDto {
@@ -452,6 +459,27 @@ export class HomeSectionsAdminService {
     await this.db.homeSection.update({ where: { id }, data: dto });
   }
 
+  async heroSection(): Promise<{ sectionId: string | null }> {
+    return { sectionId: await this.homeSections.heroSectionId() };
+  }
+
+  async setHeroSection(sectionId: string | null | undefined): Promise<void> {
+    if (!sectionId) {
+      await this.db.setting.deleteMany({ where: { key: HERO_SECTION_SETTING } });
+      return;
+    }
+    const section = await this.mustExist(sectionId);
+    if (section.kind !== 'CUSTOM' && section.kind !== 'RULE')
+      throw new BadRequestException(
+        'Only a custom or rule-based section can feed the slider (the built-in rows have no list of their own).',
+      );
+    await this.db.setting.upsert({
+      where: { key: HERO_SECTION_SETTING },
+      create: { key: HERO_SECTION_SETTING, value: sectionId },
+      update: { value: sectionId },
+    });
+  }
+
   async reorder(ids: string[]): Promise<void> {
     await this.db.$transaction(
       ids.map((id, index) =>
@@ -463,6 +491,8 @@ export class HomeSectionsAdminService {
   async remove(id: string): Promise<void> {
     await this.mustExist(id);
     await this.db.homeSection.delete({ where: { id } });
+    // A deleted section can't keep feeding the slider.
+    await this.db.setting.deleteMany({ where: { key: HERO_SECTION_SETTING, value: id } });
   }
 
   async items(id: string) {
@@ -835,6 +865,21 @@ export class HomeSectionsAdminController {
   @Post()
   create(@Body() dto: CreateHomeSectionDto) {
     return this.service.create(dto);
+  }
+
+  @Get('hero')
+  @ApiOperation({ summary: 'Which home section (if any) fills the app slider' })
+  heroSection() {
+    return this.service.heroSection();
+  }
+
+  @Put('hero')
+  @HttpCode(204)
+  @ApiOperation({
+    summary: 'Make a home section fill the app slider (sectionId null = back to the default)',
+  })
+  setHeroSection(@Body() dto: HeroSectionDto): Promise<void> {
+    return this.service.setHeroSection(dto.sectionId);
   }
 
   @Put('order')

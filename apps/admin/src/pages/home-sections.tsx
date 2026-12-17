@@ -68,6 +68,124 @@ function extractImdbIds(text: string): string[] {
   return [...new Set(text.match(/tt\d{7,10}/g) ?? [])];
 }
 
+type ImdbSort = 'list' | 'rating' | 'added' | 'popularity' | 'year';
+
+const IMDB_SORT_LABEL: Record<ImdbSort, string> = {
+  list: 'ترتيب القائمة نفسه',
+  rating: 'الأعلى تقييماً (IMDb)',
+  added: 'الأحدث إضافة إلى القائمة',
+  popularity: 'الأكثر شعبية (عدد الأصوات)',
+  year: 'الأحدث سنة إصدار',
+};
+
+interface ImdbRow {
+  id: string;
+  title: string;
+  position: number;
+  rating: number | null;
+  votes: number | null;
+  added: number | null;
+  year: number | null;
+}
+
+// RFC 4180 CSV: quoted fields may hold commas, newlines and doubled quotes (IMDb's Description column does).
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else field += ch;
+  }
+  if (field || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+// An IMDb list export (Position, Const, Created, ..., IMDb Rating, Year, Num Votes) -> its rows.
+// Anything else (pasted ids, page source) -> bare ids in order of appearance, no sort data.
+function parseImdbList(text: string): { rows: ImdbRow[]; hasColumns: boolean } {
+  const table = parseCsv(text.replace(/^\uFEFF/, ''));
+  const header = (table[0] ?? []).map((h) => h.trim().toLowerCase());
+  const col = (name: string) => header.indexOf(name);
+  const idCol = col('const');
+  if (idCol < 0) {
+    return {
+      rows: extractImdbIds(text).map((id, index) => ({
+        id,
+        title: '',
+        position: index,
+        rating: null,
+        votes: null,
+        added: null,
+        year: null,
+      })),
+      hasColumns: false,
+    };
+  }
+  const num = (row: string[], c: number) => {
+    if (c < 0) return null;
+    const value = Number((row[c] ?? '').replace(/,/g, '').trim());
+    return (row[c] ?? '').trim() && Number.isFinite(value) ? value : null;
+  };
+  const seen = new Set<string>();
+  const rows: ImdbRow[] = [];
+  table.slice(1).forEach((row, index) => {
+    const id = (row[idCol] ?? '').trim();
+    if (!/^tt\d{6,10}$/.test(id) || seen.has(id)) return;
+    seen.add(id);
+    const created = Date.parse(row[col('created')] ?? '');
+    rows.push({
+      id,
+      title: (row[col('title')] ?? '').trim(),
+      position: num(row, col('position')) ?? index + 1,
+      rating: num(row, col('imdb rating')),
+      votes: num(row, col('num votes')),
+      added: Number.isFinite(created) ? created : null,
+      year: num(row, col('year')),
+    });
+  });
+  return { rows, hasColumns: true };
+}
+
+// Descending by the chosen column; titles missing it go last, ties keep the list's own order.
+function sortImdbRows(rows: ImdbRow[], sort: ImdbSort): ImdbRow[] {
+  const byPosition = [...rows].sort((a, b) => a.position - b.position);
+  if (sort === 'list') return byPosition;
+  const key: Record<Exclude<ImdbSort, 'list'>, (r: ImdbRow) => number | null> = {
+    rating: (r) => r.rating,
+    added: (r) => r.added,
+    popularity: (r) => r.votes,
+    year: (r) => r.year,
+  };
+  const pick = key[sort];
+  return byPosition.sort((a, b) => {
+    const x = pick(a);
+    const y = pick(b);
+    if (x == null || y == null) return x == null ? (y == null ? 0 : 1) : -1;
+    return y - x;
+  });
+}
+
 const LANGUAGE_AR: Record<string, string> = {
   ar: 'العربية',
   tr: 'التركية',
@@ -465,7 +583,13 @@ function ImportForm({
   const [minRating, setMinRating] = useState('');
   const [limit, setLimit] = useState('50');
   const [imdbText, setImdbText] = useState('');
-  const imdbIds = extractImdbIds(imdbText);
+  const [imdbSort, setImdbSort] = useState<ImdbSort>('list');
+  const [imdbCount, setImdbCount] = useState('');
+  const imdbList = parseImdbList(imdbText);
+  const imdbIds = sortImdbRows(imdbList.rows, imdbList.hasColumns ? imdbSort : 'list').map(
+    (row) => row.id,
+  );
+  const imdbTake = Math.min(500, Math.max(1, Number(imdbCount) || imdbIds.length || 1));
   const [preview, setPreview] = useState<HomeSectionListPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
@@ -515,7 +639,7 @@ function ImportForm({
     if (source === 'preset') spec.preset = preset;
     if (source === 'list') spec.listId = listId;
     if (source === 'imdb') {
-      spec.imdbIds = imdbIds.slice(0, 500);
+      spec.imdbIds = imdbIds.slice(0, imdbTake);
       spec.limit = spec.imdbIds.length;
     }
     if (source === 'discover') {
@@ -561,7 +685,7 @@ function ImportForm({
           <p className="text-[11px] text-zinc-500 leading-relaxed">
             موقع IMDb يمنع الخوادم من قراءة صفحاته، لذلك تُستورد القائمة من ملفها: افتح القائمة في
             المتصفح ← اضغط ⋯ ← Export ← يُنزَّل ملف CSV، ثم اختره هنا (أو الصق محتواه / أرقام tt
-            يدوياً). يُحافَظ على ترتيب القائمة.
+            يدوياً). مع ملف CSV يمكن ترتيب الصف حسب التقييم أو تاريخ الإضافة أو الشعبية.
           </p>
           <input
             type="file"
@@ -580,11 +704,56 @@ function ImportForm({
             className={`${inputCls} w-full font-mono`}
             dir="ltr"
           />
+          <div className="flex flex-wrap gap-2 items-center">
+            <label className="text-xs text-zinc-400 flex items-center gap-2">
+              الترتيب
+              <select
+                value={imdbList.hasColumns ? imdbSort : 'list'}
+                onChange={(e) => setImdbSort(e.target.value as ImdbSort)}
+                disabled={!imdbList.hasColumns}
+                className={inputCls}
+              >
+                {(Object.keys(IMDB_SORT_LABEL) as ImdbSort[]).map((key) => (
+                  <option key={key} value={key}>
+                    {IMDB_SORT_LABEL[key]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="text-xs text-zinc-400 flex items-center gap-2">
+              عدد العناصر
+              <input
+                value={imdbCount}
+                onChange={(e) => setImdbCount(e.target.value)}
+                placeholder={String(Math.min(500, imdbIds.length || 0))}
+                className={`${inputCls} w-20`}
+                dir="ltr"
+              />
+            </label>
+          </div>
           <p className="text-[11px] text-zinc-400">
             {imdbIds.length === 0
               ? 'لم يُعثر على أي رقم tt بعد.'
-              : `تم العثور على ${imdbIds.length} عمل${imdbIds.length > 500 ? ' (سيُستورد أول 500)' : ''}.`}
+              : `تم العثور على ${imdbIds.length} عمل، سيُستورد ${Math.min(imdbTake, imdbIds.length)}.` +
+                (imdbList.hasColumns ? '' : ' (الترتيب متاح فقط مع ملف CSV المصدَّر من IMDb)')}
           </p>
+          {imdbList.hasColumns && imdbIds.length > 0 && (
+            <ol
+              className="text-[11px] text-zinc-500 list-decimal pr-5 max-h-32 overflow-auto"
+              dir="ltr"
+            >
+              {sortImdbRows(imdbList.rows, imdbSort)
+                .slice(0, 10)
+                .map((row) => (
+                  <li key={row.id}>
+                    {row.title || row.id}
+                    {row.rating != null ? ` · ★${row.rating}` : ''}
+                    {row.votes != null ? ` · ${row.votes.toLocaleString()} votes` : ''}
+                    {row.year != null ? ` · ${row.year}` : ''}
+                  </li>
+                ))}
+            </ol>
+          )}
         </div>
       )}
 
@@ -865,12 +1034,17 @@ export default function HomeSectionsPage() {
   const [newTitleAr, setNewTitleAr] = useState('');
   const [newTitleEn, setNewTitleEn] = useState('');
   const [newFill, setNewFill] = useState<'empty' | 'tmdb'>('tmdb');
+  const [heroSectionId, setHeroSectionId] = useState<string | null>(null);
 
   function load() {
     adminService
       .homeSections()
       .then(setSections)
       .catch((err) => setError(err instanceof Error ? err.message : 'تعذّر تحميل الأقسام.'));
+    adminService
+      .heroSection()
+      .then((res) => setHeroSectionId(res.sectionId))
+      .catch(() => undefined);
   }
   useEffect(() => {
     if (user) load();
@@ -949,6 +1123,36 @@ export default function HomeSectionsPage() {
 
         {error && <p className="text-xs text-red-400 mb-3">{error}</p>}
         {message && <p className="text-xs text-emerald-400 mb-3">{message}</p>}
+
+        <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-5 mb-6 space-y-3">
+          <h2 className="text-sm font-black">السلايدر (أعلى الشاشة الرئيسية)</h2>
+          <p className="text-[11px] text-zinc-500 leading-relaxed">
+            اختر قسماً ليعرض السلايدر أول 10 أعمال منه (المتوفرة للتشغيل فقط) بدل الأحدث. يمكن إخفاء
+            القسم من الصفوف وسيبقى يغذي السلايدر. يظهر التغيير في التطبيق خلال 5 دقائق تقريباً.
+          </p>
+          <select
+            value={heroSectionId ?? ''}
+            disabled={busy}
+            onChange={(e) => {
+              const id = e.target.value || null;
+              void guarded(async () => {
+                await adminService.setHeroSection(id);
+                setHeroSectionId(id);
+              }, 'تم حفظ مصدر السلايدر.');
+            }}
+            className={`${inputCls} w-full`}
+          >
+            <option value="">الافتراضي (اختيار البانر اليدوي، وإلا الأحدث)</option>
+            {sections
+              .filter((s) => s.kind === 'CUSTOM' || s.kind === 'RULE')
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.titleAr}
+                  {s.isVisible ? '' : ' (مخفي من الصفوف)'}
+                </option>
+              ))}
+          </select>
+        </section>
 
         <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-5 mb-6 space-y-3">
           <h2 className="text-sm font-black">إضافة قسم</h2>

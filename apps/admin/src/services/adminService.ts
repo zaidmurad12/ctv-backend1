@@ -396,6 +396,14 @@ export const adminService = {
     return apiRequest<void>(`admin/home-sections/${id}`, { method: 'PATCH', body });
   },
 
+  heroSection(): Promise<{ sectionId: string | null }> {
+    return apiRequest<{ sectionId: string | null }>('admin/home-sections/hero');
+  },
+
+  setHeroSection(sectionId: string | null): Promise<void> {
+    return apiRequest<void>('admin/home-sections/hero', { method: 'PUT', body: { sectionId } });
+  },
+
   reorderHomeSections(ids: string[]): Promise<void> {
     return apiRequest<void>('admin/home-sections/order', { method: 'PUT', body: { ids } });
   },

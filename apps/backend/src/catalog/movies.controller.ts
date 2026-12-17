@@ -13,6 +13,7 @@ import type {
   SubtitleResponseDto,
 } from './dto.js';
 import { MoviesUseCases } from './useCases.js';
+import { HomeSectionsUseCases } from './homeSections.js';
 import { type Page } from './useCases.js';
 
 /** specification/12-Security.md.txt "Rate Limiting: Movies 120 Requests / Minute". */
@@ -22,7 +23,10 @@ const MOVIES_THROTTLE = { default: { limit: 120, ttl: 60_000 } };
 @Throttle(MOVIES_THROTTLE)
 @Controller('movies')
 export class MoviesController {
-  constructor(private readonly moviesUseCases: MoviesUseCases) {}
+  constructor(
+    private readonly moviesUseCases: MoviesUseCases,
+    private readonly homeSections: HomeSectionsUseCases,
+  ) {}
 
   @PublicCache()
   @Public()
@@ -62,8 +66,10 @@ export class MoviesController {
   @ApiOperation({
     summary: 'Admin-curated home hero/banner carousel (movies and shows), in chosen order',
   })
-  featured(): Promise<FeaturedItemDto[]> {
-    return this.moviesUseCases.featured();
+  async featured(): Promise<FeaturedItemDto[]> {
+    // A home section chosen as the slider's source (admin home-sections page) wins over the
+    // hand-picked banner titles; the app itself falls back to the newest titles when this is empty.
+    return (await this.homeSections.heroItems()) ?? this.moviesUseCases.featured();
   }
 
   @ApiBearerAuth()
