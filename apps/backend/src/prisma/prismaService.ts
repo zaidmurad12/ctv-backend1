@@ -33,6 +33,9 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
       );
     }
     for (const sql of SEASON_EXTRAS_SCHEMA_SQL) await this.client.$executeRawUnsafe(sql);
+    await this.client.$executeRawUnsafe(
+      `alter table "HomeSection" add column if not exists "importMissingTitles" jsonb`,
+    );
     // Marks (and clears) the titles whose source entries are only a trailer - also catches up with
     // what the TVs reported before this column existed.
     try {

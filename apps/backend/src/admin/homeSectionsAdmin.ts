@@ -309,6 +309,23 @@ export class ImportHomeSectionDto {
 interface CollectedItem {
   tmdbId: string;
   mediaType: 'movie' | 'tv';
+  imdbId?: string;
+  // Already found in the catalog by its IMDb id (no TMDB lookup needed).
+  internalId?: string;
+  published?: boolean;
+  title?: string | null;
+  year?: number | null;
+}
+
+// A list title the import didn't put in the row (not in the catalog, or not published) - shown to
+// the admin as a note instead of being imported (the owner's choice, 2026-12-17).
+interface MissingTitle {
+  imdbId: string | null;
+  tmdbId: string | null;
+  type: 'movie' | 'show' | null;
+  title: string | null;
+  year: number | null;
+  reason: 'notInCatalog' | 'unpublished' | 'unknown';
 }
 
 @Injectable()
@@ -332,7 +349,22 @@ export class HomeSectionsAdminService {
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       include: { _count: { select: { items: true } } },
     });
-    return sections.map(({ _count, ...section }) => ({ ...section, itemCount: _count.items }));
+    // An import runs in this process's memory: one marked IMPORTING that isn't running here and
+    // hasn't moved for a few minutes was cut off by a restart/deploy - shown as failed (it can simply
+    // be run again) instead of "importing" forever.
+    const staleBefore = Date.now() - 3 * 60_000;
+    return sections.map(({ _count, ...section }) =>
+      section.importStatus === 'IMPORTING' &&
+      !this.running.has(section.id) &&
+      section.updatedAt.getTime() < staleBefore
+        ? {
+            ...section,
+            importStatus: 'FAILED',
+            importError: 'انقطع الاستيراد بإعادة تشغيل الخادم - شغّله مرة أخرى.',
+            itemCount: _count.items,
+          }
+        : { ...section, itemCount: _count.items },
+    );
   }
 
   previewRule(rule: SectionRuleDto, limit: number) {
@@ -573,12 +605,19 @@ export class HomeSectionsAdminService {
       if (movie) movieId = movie.id;
       else if (show) showId = show.id;
       else {
+        // Not by its IMDb id - maybe the catalog just lacks that id: match by TMDB id. Never imported.
         const [found] = await this.resolveImdbIds([imdbId]);
-        if (!found) throw new BadRequestException(`TMDB doesn't know ${imdbId}.`);
-        const internalId = await this.resolveInternalId(found, true);
-        if (!internalId) throw new BadRequestException(`${imdbId} could not be imported.`);
-        if (found.mediaType === 'movie') movieId = internalId;
-        else showId = internalId;
+        if (!found || 'missing' in found)
+          throw new BadRequestException(`${imdbId} غير موجود في التطبيق (ولا في TMDB).`);
+        const match = await this.findOrImport(found, false);
+        if (!match.id)
+          throw new BadRequestException(
+            match.reason === 'unpublished'
+              ? `${found.title ?? imdbId} موجود في الكتالوج لكنه غير منشور.`
+              : `${found.title ?? imdbId} غير موجود في التطبيق.`,
+          );
+        if (found.mediaType === 'movie') movieId = match.id;
+        else showId = match.id;
       }
     }
     if (!movieId && !showId) throw new BadRequestException('movieId, showId or imdb is required.');
@@ -765,8 +804,19 @@ export class HomeSectionsAdminService {
     plan: { path: string; media: 'movie' | 'tv'; params: Record<string, string | number> },
   ): Promise<void> {
     const collected: CollectedItem[] = [];
+    const missing: MissingTitle[] = [];
     const seen = new Set<string>();
-    if (dto.source === 'imdb') collected.push(...(await this.resolveImdbIds(dto.imdbIds ?? [])));
+    if (dto.source === 'imdb') {
+      await this.db.homeSection.update({
+        where: { id },
+        data: { importTotal: dto.imdbIds?.length ?? 0 },
+      });
+      const resolved = await this.resolveImdbIds(dto.imdbIds ?? []);
+      for (const entry of resolved) {
+        if ('missing' in entry) missing.push(entry.missing);
+        else collected.push(entry);
+      }
+    }
     for (
       let page = 1;
       dto.source !== 'imdb' && collected.length < dto.limit && page <= 500;
@@ -781,7 +831,12 @@ export class HomeSectionsAdminService {
         const key = `${item.mediaType}:${item.tmdbId}`;
         if (seen.has(key)) continue;
         seen.add(key);
-        collected.push(item);
+        collected.push({
+          tmdbId: item.tmdbId,
+          mediaType: item.mediaType,
+          title: item.originalTitle ?? null,
+          year: item.date ? Number(item.date.slice(0, 4)) || null : null,
+        });
       }
       if (page >= result.totalPages || result.items.length === 0) break;
     }
@@ -789,10 +844,14 @@ export class HomeSectionsAdminService {
     await this.db.homeSectionItem.deleteMany({ where: { sectionId: id } });
     await this.db.homeSection.update({
       where: { id },
-      data: { importTotal: wanted.length, maxItems: Math.min(100, Math.max(wanted.length, 1)) },
+      data: {
+        importTotal: wanted.length,
+        importDone: 0,
+        maxItems: Math.min(100, Math.max(wanted.length - missing.length, 1)),
+      },
     });
 
-    const importMissing = dto.importMissing !== false;
+    const importMissing = dto.importMissing === true;
     let done = 0;
     let cursor = 0;
     const worker = async () => {
@@ -800,15 +859,24 @@ export class HomeSectionsAdminService {
         const index = cursor++;
         const item = wanted[index]!;
         try {
-          const internalId = await this.resolveInternalId(item, importMissing);
-          if (internalId) {
+          const found = await this.findOrImport(item, importMissing);
+          if (found.id) {
             await this.db.homeSectionItem.create({
               data: {
                 sectionId: id,
                 position: index,
-                movieId: item.mediaType === 'movie' ? internalId : null,
-                showId: item.mediaType === 'tv' ? internalId : null,
+                movieId: item.mediaType === 'movie' ? found.id : null,
+                showId: item.mediaType === 'tv' ? found.id : null,
               },
+            });
+          } else {
+            missing.push({
+              imdbId: item.imdbId ?? null,
+              tmdbId: item.tmdbId || null,
+              type: item.mediaType === 'movie' ? 'movie' : 'show',
+              title: item.title ?? null,
+              year: item.year ?? null,
+              reason: found.reason,
             });
           }
         } catch (err) {
@@ -817,35 +885,121 @@ export class HomeSectionsAdminService {
           );
         }
         done += 1;
-        await this.db.homeSection.update({ where: { id }, data: { importDone: done } });
+        if (done % 5 === 0 || done === wanted.length)
+          await this.db.homeSection.update({ where: { id }, data: { importDone: done } });
       }
     };
     await Promise.all(Array.from({ length: 3 }, worker));
-    await this.db.homeSection.update({ where: { id }, data: { importStatus: 'DONE' } });
+    const added = await this.db.homeSectionItem.count({ where: { sectionId: id } });
+    await this.db.homeSection.update({
+      where: { id },
+      data: {
+        importStatus: 'DONE',
+        importDone: wanted.length,
+        maxItems: Math.min(100, Math.max(added, 1)),
+        importMissingTitles: missing as unknown as object,
+      },
+    });
   }
 
-  // Each IMDb id -> its TMDB movie or show (TMDB's own /find), in the list's order; an id TMDB doesn't know is skipped.
-  private async resolveImdbIds(ids: string[]): Promise<CollectedItem[]> {
-    const results: Array<CollectedItem | null> = new Array(ids.length).fill(null);
+  // An item -> its catalog id: a published title is added; without importMissing, anything else
+  // is reported back (not imported). With importMissing, the old behaviour - imported from TMDB.
+  private async findOrImport(
+    item: CollectedItem,
+    importMissing: boolean,
+  ): Promise<{ id: string | null; reason: MissingTitle['reason'] }> {
+    if (item.internalId)
+      return item.published || importMissing
+        ? { id: item.internalId, reason: 'notInCatalog' }
+        : { id: null, reason: 'unpublished' };
+    if (importMissing) return { id: await this.resolveInternalId(item, true), reason: 'unknown' };
+    const where = { tmdbId: item.tmdbId, deletedAt: null };
+    const select = { id: true, status: true, title: true, titleAr: true } as const;
+    const row =
+      item.mediaType === 'movie'
+        ? await this.db.movie.findFirst({ where, select })
+        : await this.db.tVShow.findFirst({ where, select });
+    if (!row) return { id: null, reason: 'notInCatalog' };
+    if (row.status !== 'PUBLISHED') {
+      item.title = row.titleAr || row.title;
+      return { id: null, reason: 'unpublished' };
+    }
+    return { id: row.id, reason: 'notInCatalog' };
+  }
+
+  // Each IMDb id -> a catalog title, in the list's order. The catalog's own imdbId column answers
+  // most of them in one query; only the rest are looked up on TMDB (/find) - and one TMDB doesn't
+  // know either comes back as a missing note.
+  private async resolveImdbIds(
+    ids: string[],
+  ): Promise<Array<CollectedItem | { missing: MissingTitle }>> {
+    const select = { id: true, imdbId: true, tmdbId: true, status: true } as const;
+    const [movies, shows] = await Promise.all([
+      this.db.movie.findMany({ where: { imdbId: { in: ids }, deletedAt: null }, select }),
+      this.db.tVShow.findMany({ where: { imdbId: { in: ids }, deletedAt: null }, select }),
+    ]);
+    const known = new Map<string, CollectedItem>();
+    for (const row of movies)
+      known.set(row.imdbId!, {
+        tmdbId: row.tmdbId ?? '',
+        mediaType: 'movie',
+        imdbId: row.imdbId!,
+        internalId: row.id,
+        published: row.status === 'PUBLISHED',
+      });
+    for (const row of shows)
+      if (!known.has(row.imdbId!))
+        known.set(row.imdbId!, {
+          tmdbId: row.tmdbId ?? '',
+          mediaType: 'tv',
+          imdbId: row.imdbId!,
+          internalId: row.id,
+          published: row.status === 'PUBLISHED',
+        });
+
+    const results: Array<CollectedItem | { missing: MissingTitle }> = ids.map(
+      (imdbId) =>
+        known.get(imdbId) ?? {
+          missing: {
+            imdbId,
+            tmdbId: null,
+            type: null,
+            title: null,
+            year: null,
+            reason: 'unknown',
+          },
+        },
+    );
+    const pending = ids
+      .map((imdbId, index) => ({ imdbId, index }))
+      .filter((x) => !known.has(x.imdbId));
     let cursor = 0;
     const worker = async () => {
-      while (cursor < ids.length) {
-        const index = cursor++;
+      while (cursor < pending.length) {
+        const { imdbId, index } = pending[cursor++]!;
         try {
-          const found = await this.tmdbLookup.findByImdb(ids[index]!);
+          const found = await this.tmdbLookup.findByImdb(imdbId);
           const movie = found.movieResults[0];
           const show = found.tvResults[0];
-          if (movie) results[index] = { tmdbId: String(movie.id), mediaType: 'movie' };
-          else if (show) results[index] = { tmdbId: String(show.id), mediaType: 'tv' };
+          const hit = movie ?? show;
+          if (!hit) continue;
+          const date = hit.release_date || hit.first_air_date;
+          results[index] = {
+            tmdbId: String(hit.id),
+            mediaType: movie ? 'movie' : 'tv',
+            imdbId,
+            title: hit.title ?? hit.name ?? hit.original_title ?? hit.original_name ?? null,
+            year: date ? Number(date.slice(0, 4)) || null : null,
+          };
         } catch (err) {
           this.logger.warn(
-            `IMDb id ${ids[index]} could not be resolved: ${err instanceof Error ? err.message : String(err)}`,
+            `IMDb id ${imdbId} could not be resolved: ${err instanceof Error ? err.message : String(err)}`,
           );
         }
       }
     };
-    await Promise.all(Array.from({ length: 3 }, worker));
-    return results.filter((item): item is CollectedItem => item !== null);
+    await Promise.all(Array.from({ length: 4 }, worker));
+    return results;
   }
 
   private async resolveInternalId(

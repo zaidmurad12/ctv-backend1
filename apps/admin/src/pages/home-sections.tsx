@@ -15,6 +15,7 @@ import { AdminLayout } from '../components/Sidebar';
 import { useAuth } from '../context/AuthContext';
 import { adminService } from '../services/adminService';
 import type {
+  HomeSectionMissingTitle,
   AdminMovieSummaryDto,
   AdminShowSummaryDto,
   HomeSectionDto,
@@ -633,7 +634,8 @@ function ImportForm({
     const spec: HomeSectionImportSpec = {
       source,
       limit: Math.min(500, Math.max(1, Number(limit) || 50)),
-      importMissing: true,
+      // Owner's choice: titles not in the app are only listed as a note, never imported.
+      importMissing: false,
     };
     if (source === 'preset') spec.preset = preset;
     if (source === 'list') spec.listId = listId;
@@ -733,7 +735,7 @@ function ImportForm({
           <p className="text-[11px] text-zinc-400">
             {imdbIds.length === 0
               ? 'لم يُعثر على أي رقم tt بعد.'
-              : `تم العثور على ${imdbIds.length} عمل، سيُستورد ${Math.min(imdbTake, imdbIds.length)}.` +
+              : `تم العثور على ${imdbIds.length} عمل، سيُطابَق أول ${Math.min(imdbTake, imdbIds.length)} مع التطبيق (غير الموجود يُذكر ولا يُستورد).` +
                 (imdbList.hasColumns ? '' : ' (الترتيب متاح فقط مع ملف CSV المصدَّر من IMDb)')}
           </p>
           {imdbList.hasColumns && imdbIds.length > 0 && (
@@ -796,7 +798,7 @@ function ImportForm({
               )}
               <p className="text-[11px] text-zinc-500 mt-1">
                 {preview.items.filter((i) => i.inCatalog).length} موجود في الكتالوج ·{' '}
-                {preview.items.filter((i) => !i.inCatalog).length} سيُستورد
+                {preview.items.filter((i) => !i.inCatalog).length} غير موجود (لن يُضاف)
                 {preview.total > preview.items.length && ` (المعروض أول ${preview.items.length})`}
               </p>
               <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 mt-3 max-h-72 overflow-y-auto">
@@ -892,6 +894,49 @@ function ImportForm({
       >
         {busy ? <Loader2 size={12} className="animate-spin inline" /> : submitLabel}
       </button>
+    </div>
+  );
+}
+
+// The last import's list titles that are not in the app - a note only, nothing was imported.
+function MissingTitles({ titles }: { titles: HomeSectionMissingTitle[] }) {
+  const [open, setOpen] = useState(false);
+  const unpublished = titles.filter((t) => t.reason === 'unpublished').length;
+  return (
+    <div className="mt-2 rounded-lg border border-amber-900/60 bg-amber-950/20 p-2">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="text-amber-300 text-[11px] font-bold flex items-center gap-1"
+      >
+        {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+        {titles.length} من أعمال القائمة غير موجودة في التطبيق (لم تُضف)
+        {unpublished > 0 && ` · منها ${unpublished} موجودة لكن غير منشورة`}
+      </button>
+      {open && (
+        <ol className="mt-2 grid sm:grid-cols-2 gap-x-4 gap-y-0.5 text-[11px] text-zinc-300 list-decimal pr-5">
+          {titles.map((t, i) => (
+            <li key={`${t.imdbId ?? t.tmdbId ?? i}`}>
+              {t.title ?? t.imdbId ?? t.tmdbId}
+              {t.year ? ` (${t.year})` : ''}
+              {t.type && (
+                <span className="text-zinc-500"> · {t.type === 'movie' ? 'فيلم' : 'مسلسل'}</span>
+              )}
+              {t.reason === 'unpublished' && <span className="text-amber-400"> · غير منشور</span>}
+              {t.imdbId && (
+                <a
+                  href={`https://www.imdb.com/title/${t.imdbId}/`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-sky-400 ms-1"
+                  dir="ltr"
+                >
+                  IMDb
+                </a>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
@@ -1061,7 +1106,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
           <input
             value={imdb}
             onChange={(e) => setImdb(e.target.value)}
-            placeholder="أو الصق رابط IMDb أو رقم tt (يُستورد إن لم يكن في الكتالوج)"
+            placeholder="أو الصق رابط IMDb أو رقم tt (يُضاف إن كان موجوداً في التطبيق)"
             className={`${inputCls} flex-1`}
             dir="ltr"
           />
@@ -1598,12 +1643,17 @@ export default function HomeSectionsPage() {
                       {section.importSource} ·{' '}
                       {section.importStatus === 'IMPORTING' &&
                         `جارٍ الاستيراد ${section.importDone}/${section.importTotal || '...'}`}
-                      {section.importStatus === 'DONE' && `اكتمل (${section.itemCount} عنصر)`}
+                      {section.importStatus === 'DONE' &&
+                        `اكتمل (${section.itemCount} عنصر في القسم)`}
                       {section.importStatus === 'FAILED' && (
                         <span className="text-red-400">فشل: {section.importError}</span>
                       )}
                     </span>
                   </div>
+                  {section.importStatus === 'DONE' &&
+                    (section.importMissingTitles?.length ?? 0) > 0 && (
+                      <MissingTitles titles={section.importMissingTitles!} />
+                    )}
                   {section.importStatus === 'IMPORTING' && section.importTotal > 0 && (
                     <div className="h-1 bg-zinc-800 rounded mt-1">
                       <div
@@ -1620,8 +1670,8 @@ export default function HomeSectionsPage() {
               {importFor === section.id && (
                 <div className="mt-3 border-t border-zinc-800 pt-3">
                   <p className="text-[11px] text-amber-400 mb-2">
-                    سيُستبدل محتوى القسم الحالي بالكامل بنتيجة القائمة الجديدة، وتُستورد الأعمال غير
-                    الموجودة في الكتالوج.
+                    سيُستبدل محتوى القسم الحالي بالكامل بنتيجة القائمة الجديدة. الأعمال غير الموجودة
+                    في التطبيق لا تُستورد، بل تظهر في قائمة تنبيه تحت القسم.
                   </p>
                   <ImportForm
                     busy={busy}

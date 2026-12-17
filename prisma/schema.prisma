@@ -1072,6 +1072,9 @@ model HomeSection {
   importTotal  Int                 @default(0)
   importDone   Int                 @default(0)
   importError  String?             @db.VarChar(1000)
+  // The last import's list titles that weren't added (not in the catalog / not published) - shown to
+  // the admin as a note; nothing is imported for them. Column added by PrismaService.
+  importMissingTitles Json?
   createdAt    DateTime            @default(now())
   updatedAt    DateTime            @updatedAt
 

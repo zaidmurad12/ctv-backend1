@@ -409,7 +409,17 @@ export interface HomeSectionDto {
   importTotal: number;
   importDone: number;
   importError: string | null;
+  importMissingTitles?: HomeSectionMissingTitle[] | null;
   itemCount: number;
+}
+
+export interface HomeSectionMissingTitle {
+  imdbId: string | null;
+  tmdbId: string | null;
+  type: 'movie' | 'show' | null;
+  title: string | null;
+  year: number | null;
+  reason: 'notInCatalog' | 'unpublished' | 'unknown';
 }
 
 export interface HomeSectionItemDto {
