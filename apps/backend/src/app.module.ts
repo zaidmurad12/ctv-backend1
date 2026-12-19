@@ -1,4 +1,5 @@
 import { Module, ValidationPipe } from '@nestjs/common';
+import { AdminWriteCacheBuster } from './common/interceptors/publicCacheInterceptor.js';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module.js';
@@ -46,6 +47,7 @@ import { YoutubeEmbedModule } from './youtube-embed/youtubeEmbed.module.js';
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_FILTER, useClass: AllExceptionsFilter },
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+    { provide: APP_INTERCEPTOR, useClass: AdminWriteCacheBuster },
     {
       provide: APP_PIPE,
       useValue: new ValidationPipe({

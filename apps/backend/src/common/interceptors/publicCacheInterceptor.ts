@@ -40,3 +40,20 @@ export class PublicCacheInterceptor implements NestInterceptor {
 }
 
 export const PublicCache = () => UseInterceptors(PublicCacheInterceptor);
+
+/**
+ * Any successful admin change (a home row reordered, a title added or removed, a poster, a source
+ * mark...) empties the cache above, so the app sees it on its next load instead of up to TTL_MS
+ * later - an admin reordering a row and reopening the app kept getting the old order.
+ */
+@Injectable()
+export class AdminWriteCacheBuster implements NestInterceptor {
+  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
+    const req = context
+      .switchToHttp()
+      .getRequest<{ method: string; originalUrl?: string; url: string }>();
+    const url = req.originalUrl ?? req.url;
+    if (req.method === 'GET' || !/\/admin\//.test(url)) return next.handle();
+    return next.handle().pipe(tap(() => cache.clear()));
+  }
+}
