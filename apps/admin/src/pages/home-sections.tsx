@@ -17,6 +17,8 @@ import {
   Plus,
   Search,
   Trash2,
+  Check,
+  X,
 } from 'lucide-react';
 import { AdminLayout } from '../components/Sidebar';
 import { useAuth } from '../context/AuthContext';
@@ -980,11 +982,14 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [picking, setPicking] = useState<ArtworkTarget | null>(null);
+  const [onlyMissing, setOnlyMissing] = useState(false);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const needle = normalizeForSearch(query);
   const imdbId = query.match(/tt\d{6,10}/)?.[0] ?? null;
   const shown = items
     .map((item, index) => ({ item, index }))
+    .filter(({ item }) => !onlyMissing || !item.available)
     .filter(
       ({ item }) =>
         !needle ||
@@ -1116,6 +1121,45 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
     }
   }
 
+  const missing = items.filter((item) => !item.available);
+
+  // Every title the sources don't have, out of the row in one go (asked once).
+  async function removeMissing() {
+    if (missing.length === 0) return;
+    if (!confirm(`حذف ${missing.length} عملاً غير متوفر في المصادر من هذا القسم؟`)) return;
+    setBulkBusy(true);
+    setError(null);
+    try {
+      for (const item of missing) await adminService.removeHomeSectionItem(section.id, item.itemId);
+      flash(`حُذف ${missing.length} عملاً غير متوفر.`);
+      setOnlyMissing(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'فشل الحذف.');
+    } finally {
+      setBulkBusy(false);
+      load();
+      onChanged();
+    }
+  }
+
+  // After testing a title in the app: mark it as playable (or back to not available).
+  async function setPlayable(item: HomeSectionItemDto, value: boolean) {
+    setError(null);
+    try {
+      const patch = { hasSourceMatch: value };
+      if (item.type === 'movie') await adminService.updateMovie(item.id, patch);
+      else await adminService.updateShow(item.id, patch);
+      setItems((list) =>
+        list.map((x) =>
+          x.itemId === item.itemId ? { ...x, hasSourceMatch: value, available: value } : x,
+        ),
+      );
+      flash(value ? `"${item.title}" عُلّم كمتوفر.` : `"${item.title}" عُلّم كغير متوفر.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'فشل الحفظ.');
+    }
+  }
+
   const inSection = new Set(items.map((item) => `${item.type}:${item.id}`));
   const libraryHits = results.filter((r) => !inSection.has(`${r.kindTag}:${r.id}`));
   const iconBtn =
@@ -1172,6 +1216,39 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
 
       {error && <p className="text-xs text-red-400">{error}</p>}
       {note && <p className="text-xs text-emerald-400">{note}</p>}
+
+      {/* Titles the sources don't have - hidden in the app while "available titles only" is on */}
+      {loaded && missing.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-red-900/60 bg-red-950/30 px-3 py-2 text-xs">
+          <span className="font-bold text-red-300">
+            {missing.length} من {items.length} غير متوفر في المصادر
+          </span>
+          <span className="text-zinc-400">
+            (لا يظهر في التطبيق عند تفعيل &quot;عرض المتوفر فقط&quot;) - احذفه، أو أضف له رابطاً من
+            صفحته، أو علّمه كمتوفر بعد تجربته
+          </span>
+          <div className="flex gap-2 ms-auto">
+            <button
+              className={`${btnCls} ${onlyMissing ? 'bg-white text-black hover:bg-zinc-200' : ''}`}
+              onClick={() => setOnlyMissing((v) => !v)}
+            >
+              {onlyMissing ? 'عرض الكل' : 'عرض غير المتوفرة فقط'}
+            </button>
+            <button
+              className={`${btnCls} border-red-800 text-red-300 hover:bg-red-950`}
+              disabled={bulkBusy}
+              onClick={() => void removeMissing()}
+            >
+              {bulkBusy ? (
+                <Loader2 size={12} className="animate-spin inline" />
+              ) : (
+                <Trash2 size={12} className="inline" />
+              )}{' '}
+              حذف كل غير المتوفرة
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* From the library - only titles not already in the row */}
       {filtering && (searching || libraryHits.length > 0 || shown.length === 0) && (
@@ -1316,10 +1393,16 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                       <ImageIcon size={22} />
                     </div>
                   )}
-                  {hidden && (
+                  {hidden ? (
                     <span className="absolute bottom-0 inset-x-0 bg-amber-500/90 text-black text-[10px] font-bold text-center py-0.5">
                       لن يظهر: {item.status}
                     </span>
+                  ) : (
+                    !item.available && (
+                      <span className="absolute bottom-0 inset-x-0 bg-red-600/90 text-white text-[10px] font-bold text-center py-0.5">
+                        غير متوفر في المصادر
+                      </span>
+                    )
                   )}
                   {/* Actions on hover */}
                   <div className="absolute top-1 end-1 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition">
@@ -1345,6 +1428,21 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                       className="p-1.5 rounded-full bg-black/75 hover:bg-white hover:text-black"
                     >
                       <ImageIcon size={12} />
+                    </button>
+                    <button
+                      onClick={() => void setPlayable(item, !item.available)}
+                      title={
+                        item.available
+                          ? 'تعليم كغير متوفر'
+                          : 'تعليم كمتوفر (بعد تجربة تشغيله في التطبيق)'
+                      }
+                      className={`p-1.5 rounded-full bg-black/75 ${
+                        item.available
+                          ? 'hover:bg-zinc-200 hover:text-black'
+                          : 'hover:bg-emerald-500'
+                      }`}
+                    >
+                      {item.available ? <X size={12} /> : <Check size={12} />}
                     </button>
                     <button
                       onClick={() => void remove(item)}

@@ -167,10 +167,16 @@ export default function SectionTitles({
                   <span className="absolute top-1 end-1 px-1.5 rounded bg-black/70 text-[10px]">
                     {t.type === 'movie' ? 'فيلم' : 'مسلسل'}
                   </span>
-                  {hidden && (
+                  {hidden ? (
                     <span className="absolute bottom-0 inset-x-0 bg-amber-500/90 text-black text-[10px] font-bold text-center py-0.5">
                       لن يظهر: {t.status}
                     </span>
+                  ) : (
+                    !t.available && (
+                      <span className="absolute bottom-0 inset-x-0 bg-red-600/90 text-white text-[10px] font-bold text-center py-0.5">
+                        غير متوفر في المصادر
+                      </span>
+                    )
                   )}
                   <span className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition">
                     <ExternalLink size={18} />

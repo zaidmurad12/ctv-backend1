@@ -431,6 +431,9 @@ export interface HomeSectionTitleDto {
   rating: number | null;
   status: string | null;
   poster: string | null;
+  // The app's "available titles only" test: passed the source check or has its own playable link.
+  available: boolean;
+  hasSourceMatch: boolean | null;
 }
 
 export interface HomeSectionItemDto {
@@ -442,6 +445,9 @@ export interface HomeSectionItemDto {
   rating: number | null;
   status: string | null;
   poster: string | null;
+  // The app's "available titles only" test: passed the source check or has its own playable link.
+  available: boolean;
+  hasSourceMatch: boolean | null;
 }
 
 export interface HomeSectionImportSpec {

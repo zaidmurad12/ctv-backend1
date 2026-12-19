@@ -25,6 +25,13 @@ export interface HomeSectionDto {
   hasMore: boolean;
 }
 
+function isAvailable(item: {
+  hasSourceMatch?: boolean | null;
+  hasPlayableStream?: boolean;
+}): boolean {
+  return item.hasSourceMatch === true || item.hasPlayableStream === true;
+}
+
 // Setting row naming the home section whose titles fill the app's top slider (/movies/featured)
 // instead of the admin's hand-picked banner titles / the newest titles. Absent = the old behaviour.
 export const HERO_SECTION_SETTING = 'home.heroSectionId';
@@ -305,6 +312,20 @@ export class HomeSectionsUseCases {
     return items.length > 0 ? items : null;
   }
 
+  // Which of these titles the app counts as available (passed the source check, or has a playable
+  // stream of its own) - the same test as the app's "available titles only" setting. Keys are
+  // "movie:<id>" / "show:<id>".
+  async availableKeys(movieIds: string[], showIds: string[]): Promise<Set<string>> {
+    const [movies, shows] = await Promise.all([
+      this.movies.byIds(movieIds),
+      this.shows.byIds(showIds),
+    ]);
+    const out = new Set<string>();
+    for (const m of movies) if (isAvailable(m)) out.add(`movie:${m.id}`);
+    for (const sh of shows) if (isAvailable(sh)) out.add(`show:${sh.id}`);
+    return out;
+  }
+
   // The admin's look at what a row shows, for every kind - including the four built-in ones, which
   // are computed here the same way the app computes them (newest movies+series merged by date,
   // popular movies, top-rated movies, popular series). Hidden sections included.
@@ -320,6 +341,8 @@ export class HomeSectionsUseCases {
       rating: number | null;
       status: string | null;
       poster: string | null;
+      available: boolean;
+      hasSourceMatch: boolean | null;
     }>
   > {
     const section = await this.prismaService.client.homeSection.findUnique({ where: { id } });
@@ -364,6 +387,8 @@ export class HomeSectionsUseCases {
       rating: item.rating ?? null,
       status: item.status ?? null,
       poster: item.artwork?.poster ?? null,
+      available: isAvailable(item),
+      hasSourceMatch: item.hasSourceMatch ?? null,
     }));
   }
 

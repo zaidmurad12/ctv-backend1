@@ -566,6 +566,7 @@ export class HomeSectionsAdminService {
             rating: true,
             status: true,
             poster: true,
+            hasSourceMatch: true,
           },
         },
         show: {
@@ -577,10 +578,15 @@ export class HomeSectionsAdminService {
             rating: true,
             status: true,
             poster: true,
+            hasSourceMatch: true,
           },
         },
       },
     });
+    const available = await this.homeSections.availableKeys(
+      rows.flatMap((r) => (r.movieId ? [r.movieId] : [])),
+      rows.flatMap((r) => (r.showId ? [r.showId] : [])),
+    );
     return rows.map((row) => {
       const target = row.movie ?? row.show;
       return {
@@ -592,6 +598,8 @@ export class HomeSectionsAdminService {
         rating: target?.rating != null ? Number(target.rating) : null,
         status: target?.status ?? null,
         poster: target?.poster ?? null,
+        hasSourceMatch: target?.hasSourceMatch ?? null,
+        available: available.has(`${row.movie ? 'movie' : 'show'}:${target?.id ?? ''}`),
       };
     });
   }
