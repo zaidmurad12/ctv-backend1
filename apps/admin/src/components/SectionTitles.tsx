@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, ImageIcon, Loader2, RefreshCw } from 'lucide-react';
+import { ExternalLink, ImageIcon, Loader2, RefreshCw, Search } from 'lucide-react';
 import ArtworkPicker from './ArtworkPicker';
 import { adminService } from '../services/adminService';
 import type { ArtworkKind, HomeSectionTitleDto } from '../lib/types';
@@ -66,6 +66,14 @@ export default function SectionTitles({
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [picking, setPicking] = useState<ArtworkTarget | null>(null);
+  const [filter, setFilter] = useState('');
+  const needle = normalizeForSearch(filter);
+  const shown = (titles ?? [])
+    .map((t, index) => ({ t, index }))
+    .filter(
+      ({ t }) =>
+        !needle || normalizeForSearch(t.title).includes(needle) || String(t.year ?? '') === needle,
+    );
 
   function load() {
     setLoading(true);
@@ -97,6 +105,25 @@ export default function SectionTitles({
           <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
         </button>
       </div>
+      {titles && titles.length > 1 && (
+        <div className="relative mb-3">
+          <Search
+            size={13}
+            className="absolute top-1/2 -translate-y-1/2 start-2.5 text-zinc-500 pointer-events-none"
+          />
+          <input
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="ابحث داخل هذا القسم (اسم العمل أو السنة)..."
+            className="w-full ps-8 px-3 py-2 rounded-lg text-xs bg-black border border-zinc-800 text-white"
+          />
+          {filter && (
+            <span className="absolute top-1/2 -translate-y-1/2 end-3 text-[11px] text-zinc-400">
+              {shown.length} من {titles.length}
+            </span>
+          )}
+        </div>
+      )}
       {error && <p className="text-xs text-red-400 mb-2">{error}</p>}
       {!titles && loading && (
         <div className="flex justify-center py-8 text-zinc-500">
@@ -108,7 +135,7 @@ export default function SectionTitles({
       )}
       {titles && titles.length > 0 && (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-3 max-h-[40rem] overflow-y-auto pe-1">
-          {titles.map((t, index) => {
+          {shown.map(({ t, index }) => {
             const poster = tmdbSize(t.poster, 'w185');
             const hidden = t.status && t.status !== 'PUBLISHED';
             return (
@@ -189,4 +216,16 @@ export default function SectionTitles({
       )}
     </div>
   );
+}
+
+// Arabic/English-insensitive matching: lower case, no diacritics, the alef/ya/ta-marbuta forms folded.
+export function normalizeForSearch(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
 }

@@ -949,6 +949,18 @@ function MissingTitles({ titles }: { titles: HomeSectionMissingTitle[] }) {
   );
 }
 
+// Arabic/English-insensitive matching: lower case, no diacritics, the alef/ya/ta-marbuta forms folded.
+function normalizeForSearch(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // A TMDB poster URL at thumbnail size (stored ones are w500 / original).
 function thumb(url: string | null | undefined): string | null {
   return url ? url.replace(/\/t\/p\/[^/]+\//, '/t/p/w92/') : null;
@@ -972,6 +984,18 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [picking, setPicking] = useState<ArtworkTarget | null>(null);
+  // Search inside the row's own titles: only the matches are listed (with their real positions), so
+  // one title in a long list (e.g. "Top 100 Christmas films") can be found and moved quickly.
+  const [filter, setFilter] = useState('');
+  const needle = normalizeForSearch(filter);
+  const shown = items
+    .map((item, index) => ({ item, index }))
+    .filter(
+      ({ item }) =>
+        !needle ||
+        normalizeForSearch(item.title).includes(needle) ||
+        String(item.year ?? '') === needle,
+    );
 
   function load() {
     adminService
@@ -1192,9 +1216,37 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
         </div>
       )}
 
+      {/* Search inside this row */}
+      {items.length > 1 && (
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search
+              size={13}
+              className="absolute top-1/2 -translate-y-1/2 start-2.5 text-zinc-500 pointer-events-none"
+            />
+            <input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder="ابحث داخل هذا القسم (اسم العمل أو السنة)..."
+              className={`${inputCls} w-full ps-8`}
+            />
+          </div>
+          {filter && (
+            <>
+              <span className="text-[11px] text-zinc-400 whitespace-nowrap">
+                {shown.length} من {items.length}
+              </span>
+              <button className={btnCls} onClick={() => setFilter('')}>
+                مسح
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       {/* The row itself */}
       <div className="grid gap-1 max-h-[36rem] overflow-y-auto">
-        {items.map((item, index) => {
+        {shown.map(({ item, index }) => {
           const poster = thumb(item.poster);
           return (
             <div
@@ -1322,6 +1374,9 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
           );
         })}
         {items.length === 0 && <p className="text-xs text-zinc-500">لا توجد عناصر بعد.</p>}
+        {items.length > 0 && shown.length === 0 && (
+          <p className="text-xs text-zinc-500">لا يوجد عمل بهذا الاسم في القسم.</p>
+        )}
       </div>
       {picking && (
         <TitleArtworkPicker
