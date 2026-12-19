@@ -546,6 +546,11 @@ export class HomeSectionsAdminService {
     await this.db.setting.deleteMany({ where: { key: HERO_SECTION_SETTING, value: id } });
   }
 
+  async titles(id: string, limit: number) {
+    await this.mustExist(id);
+    return this.homeSections.adminTitles(id, Number.isFinite(limit) ? limit : 60);
+  }
+
   async items(id: string) {
     await this.mustExist(id);
     const rows = await this.db.homeSectionItem.findMany({
@@ -1117,6 +1122,14 @@ export class HomeSectionsAdminController {
   @Get(':id/items')
   items(@Param('id') id: string) {
     return this.service.items(id);
+  }
+
+  @Get(':id/titles')
+  @ApiOperation({
+    summary: 'The titles a row shows right now, for any kind (built-in, smart or custom)',
+  })
+  titles(@Param('id') id: string, @Query('limit') limit?: string) {
+    return this.service.titles(id, limit ? Number(limit) : 60);
   }
 
   @Post(':id/items')

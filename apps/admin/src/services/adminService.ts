@@ -6,6 +6,7 @@ import type {
   HomeSectionDto,
   HomeSectionImportSpec,
   HomeSectionItemDto,
+  HomeSectionTitleDto,
   HomeSectionKind,
   HomeSectionListPreview,
   RulePreviewItem,
@@ -410,6 +411,10 @@ export const adminService = {
 
   deleteHomeSection(id: string): Promise<void> {
     return apiRequest<void>(`admin/home-sections/${id}`, { method: 'DELETE' });
+  },
+
+  homeSectionTitles(id: string, limit = 60): Promise<HomeSectionTitleDto[]> {
+    return apiRequest<HomeSectionTitleDto[]>(`admin/home-sections/${id}/titles?limit=${limit}`);
   },
 
   homeSectionItems(id: string): Promise<HomeSectionItemDto[]> {

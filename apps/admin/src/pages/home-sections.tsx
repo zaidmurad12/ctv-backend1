@@ -6,6 +6,9 @@ import {
   ChevronUp,
   Eye,
   EyeOff,
+  ExternalLink,
+  ImageIcon,
+  LayoutGrid,
   Loader2,
   Plus,
   Search,
@@ -13,6 +16,11 @@ import {
 } from 'lucide-react';
 import { AdminLayout } from '../components/Sidebar';
 import { useAuth } from '../context/AuthContext';
+import SectionTitles, {
+  TitleArtworkPicker,
+  titleHref,
+  type ArtworkTarget,
+} from '../components/SectionTitles';
 import { adminService } from '../services/adminService';
 import type {
   HomeSectionMissingTitle,
@@ -963,6 +971,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
   const [note, setNote] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [picking, setPicking] = useState<ArtworkTarget | null>(null);
 
   function load() {
     adminService
@@ -1247,6 +1256,29 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                 )}
               </span>
               <span className="text-zinc-500">{item.type === 'movie' ? 'فيلم' : 'مسلسل'}</span>
+              <a
+                href={titleHref(item)}
+                target="_blank"
+                rel="noreferrer"
+                title="فتح صفحة العمل"
+                className="text-zinc-500 hover:text-white"
+              >
+                <ExternalLink size={13} />
+              </a>
+              <button
+                onClick={() =>
+                  setPicking({
+                    id: item.id,
+                    type: item.type,
+                    title: item.title,
+                    poster: item.poster,
+                  })
+                }
+                title="تغيير البوستر"
+                className="text-zinc-500 hover:text-white"
+              >
+                <ImageIcon size={13} />
+              </button>
               <button
                 onClick={() => moveTo(index, 0)}
                 disabled={index === 0}
@@ -1291,6 +1323,19 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
         })}
         {items.length === 0 && <p className="text-xs text-zinc-500">لا توجد عناصر بعد.</p>}
       </div>
+      {picking && (
+        <TitleArtworkPicker
+          target={picking}
+          onPosterChanged={(url) =>
+            setItems((list) =>
+              list.map((i) =>
+                i.id === picking.id && i.type === picking.type ? { ...i, poster: url } : i,
+              ),
+            )
+          }
+          onClose={() => setPicking(null)}
+        />
+      )}
     </div>
   );
 }
@@ -1301,6 +1346,7 @@ export default function HomeSectionsPage() {
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [titlesFor, setTitlesFor] = useState<string | null>(null);
   const [importFor, setImportFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -1601,6 +1647,13 @@ export default function HomeSectionsPage() {
                 >
                   {section.isVisible ? <Eye size={13} /> : <EyeOff size={13} />}
                 </button>
+                <button
+                  className={`${btnCls} ${titlesFor === section.id ? 'bg-white text-black hover:bg-zinc-200' : ''}`}
+                  title="عرض أعمال القسم كما تظهر في التطبيق"
+                  onClick={() => setTitlesFor(titlesFor === section.id ? null : section.id)}
+                >
+                  <LayoutGrid size={13} className="inline -mt-0.5" /> الأعمال
+                </button>
                 {section.kind === 'CUSTOM' && (
                   <>
                     <button
@@ -1685,6 +1738,10 @@ export default function HomeSectionsPage() {
                     }}
                   />
                 </div>
+              )}
+
+              {titlesFor === section.id && (
+                <SectionTitles sectionId={section.id} maxItems={section.maxItems} />
               )}
 
               {expanded === section.id && section.kind === 'CUSTOM' && (

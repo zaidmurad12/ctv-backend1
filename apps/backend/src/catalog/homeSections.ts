@@ -305,6 +305,68 @@ export class HomeSectionsUseCases {
     return items.length > 0 ? items : null;
   }
 
+  // The admin's look at what a row shows, for every kind - including the four built-in ones, which
+  // are computed here the same way the app computes them (newest movies+series merged by date,
+  // popular movies, top-rated movies, popular series). Hidden sections included.
+  async adminTitles(
+    id: string,
+    limit: number,
+  ): Promise<
+    Array<{
+      id: string;
+      type: 'movie' | 'show';
+      title: string;
+      year: number | null;
+      rating: number | null;
+      status: string | null;
+      poster: string | null;
+    }>
+  > {
+    const section = await this.prismaService.client.homeSection.findUnique({ where: { id } });
+    if (!section) return [];
+    const capped = Math.min(100, Math.max(1, limit));
+    let items: FeaturedItemDto[];
+    if (section.kind === 'RULE' || section.kind === 'CUSTOM') {
+      items = await this.fullItems(id, capped, false, true);
+    } else if (section.kind === 'RECENT') {
+      const [movies, shows] = await Promise.all([
+        this.movies.list({ sort: 'releaseDate', limit: capped }),
+        this.shows.list({ sort: 'releaseDate', limit: capped }),
+      ]);
+      const dated = (x: { releaseDate?: string | null; promotedAt?: string | null }) => {
+        const r = x.releaseDate ? new Date(x.releaseDate).getTime() : 0;
+        const p = x.promotedAt ? new Date(x.promotedAt).getTime() : 0;
+        return Math.max(r, p);
+      };
+      const now = Date.now();
+      items = [
+        ...movies.items.map((m) => ({ ...m, type: 'movie' as const })),
+        ...shows.items.map((s) => ({ ...s, type: 'show' as const })),
+      ]
+        .filter((x) => dated(x) <= now)
+        .sort((a, b) => dated(b) - dated(a))
+        .slice(0, capped);
+    } else if (section.kind === 'SERIES') {
+      const shows = await this.shows.list({ sort: 'popularity', limit: capped });
+      items = shows.items.map((s) => ({ ...s, type: 'show' as const }));
+    } else {
+      const movies = await this.movies.list({
+        sort: section.kind === 'TOP_RATED' ? 'rating' : 'popularity',
+        limit: capped,
+      });
+      items = movies.items.map((m) => ({ ...m, type: 'movie' as const }));
+    }
+    return items.map((item) => ({
+      id: item.id,
+      type: item.type,
+      title: item.titleAr || item.title,
+      year: item.releaseDate ? new Date(item.releaseDate).getUTCFullYear() : null,
+      rating: item.rating ?? null,
+      status: item.status ?? null,
+      poster: item.artwork?.poster ?? null,
+    }));
+  }
+
   // The app's "View more" screen - a section's fuller list, past whatever its own maxItems normally
   // caps the home row display at. Built-in kinds (RECENT/POPULAR/TOP_RATED/SERIES) return nothing
   // here - the app already knows how to fetch those itself directly from /movies and /shows.

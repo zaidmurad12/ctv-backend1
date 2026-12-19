@@ -422,6 +422,17 @@ export interface HomeSectionMissingTitle {
   reason: 'notInCatalog' | 'unpublished' | 'unknown';
 }
 
+// What a row shows right now (any kind) - admin/home-sections/:id/titles.
+export interface HomeSectionTitleDto {
+  id: string;
+  type: 'movie' | 'show';
+  title: string;
+  year: number | null;
+  rating: number | null;
+  status: string | null;
+  poster: string | null;
+}
+
 export interface HomeSectionItemDto {
   itemId: string;
   type: 'movie' | 'show';
