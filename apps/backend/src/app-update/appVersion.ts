@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 290;
-export const LATEST_VERSION_NAME = '1.63.1-top-edge';
+export const LATEST_VERSION_CODE = 291;
+export const LATEST_VERSION_NAME = '1.64.0-search-style';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'إصلاح: الصفوف في الرئيسية تبقى ظاهرة، وتختفي الأعمال فقط عند الحافة العلوية خلف الشعار.';
+  'تصميم جديد للبحث ولوحة المفاتيح، بطاقات تصنيفات أصغر، وإصلاح ظهور القوائم كاملة في عرض المزيد.';
 export const LATEST_NOTES_EN =
-  'Fix: home rows stay visible; only titles reaching the top edge behind the logo fade away.';
+  'New search and keyboard design, smaller genre tiles, and View more now shows whole lists.';
