@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 292;
-export const LATEST_VERSION_NAME = '1.64.1-genre-colors';
+export const LATEST_VERSION_CODE = 293;
+export const LATEST_VERSION_NAME = '1.65.0-search-library';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'ألوان جديدة لبطاقات التصنيفات بدون صور خلفية، وأزرار لوحة المفاتيح بحواف منحنية.';
+  'أيقونات وترتيب جديد للتصنيفات، لوحة مفاتيح بحث أوضح مع زر مسح الكل، والمكتبة تعرض بوستر الموسم الذي وصلت إليه، وتنقّل أخف.';
 export const LATEST_NOTES_EN =
-  'New genre tile colours without background posters, and rounded keyboard keys.';
+  'New genre icons and order, a clearer search keyboard with a clear-all key, the Library shows the poster of the season you reached, and lighter navigation.';
