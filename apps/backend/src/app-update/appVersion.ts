@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 296;
-export const LATEST_VERSION_NAME = '1.65.3-bright-genres';
+export const LATEST_VERSION_CODE = 297;
+export const LATEST_VERSION_NAME = '1.65.4-settings-inline';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'ألوان زاهية ومتداخلة لبطاقات التصنيفات، وعودة شكل القائمة المنبثقة السابق للأقسام والإعدادات.';
+  'أزرار اللغة وشريط حجم الواجهة ومفاتيح الإعدادات أصبحت بمستوى عناوينها.';
 export const LATEST_NOTES_EN =
-  'Bright, blended colours for the genre tiles, and the previous pop-up menu for Sections and Settings is back.';
+  'The language buttons, the UI size bar and the settings switches now sit level with their titles.';
