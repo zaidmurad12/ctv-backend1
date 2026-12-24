@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'واجهة رئيسية جديدة: متابعة المشاهدة أولًا، والأفلام العشرة الأكثر شعبية، والساعة. وتشغيل وبحث أسرع.';
+  'تصميم جديد لصفحات الأفلام والمسلسلات مع متابعة من حيث توقفت، وفي المشغل الساعة ووقت الانتهاء وبطاقة الحلقة التالية.';
 export const LATEST_NOTES_EN =
-  'New Home: continue watching first, top 10 films and a clock. Faster playback start and search.';
+  'New film and series pages with resume, a new Home, and a clock, end time and next-episode card in the player.';
