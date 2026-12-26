@@ -23,6 +23,9 @@ export interface HomeSectionDto {
   // genuinely had no more, so "View more" never appeared even after an admin imported enough
   // titles to exceed it.
   hasMore: boolean;
+  // The admin's own "Top 10" row (drawn with big numerals). Only sent when the app asks for it
+  // (?topTen=true); empty items = the admin hid it.
+  topTen?: true;
 }
 
 function isAvailable(item: {
@@ -37,6 +40,10 @@ function isAvailable(item: {
 export const HERO_SECTION_SETTING = 'home.heroSectionId';
 // How many titles the slider shows when it comes from a section.
 const HERO_SECTION_ITEMS = 10;
+// Setting row naming the custom section that is Home's "Top 10" row. Absent = the app builds that
+// row itself from the ten most popular films.
+export const TOP_TEN_SECTION_SETTING = 'home.topTenSectionId';
+export const TOP_TEN_ITEMS = 10;
 
 // How recently a series' new season must have premiered to count as "recently added".
 const NEW_SEASON_DAYS = 21;
@@ -245,15 +252,53 @@ export class HomeSectionsUseCases {
       .slice(0, limit);
   }
 
-  async list(available = false): Promise<HomeSectionDto[]> {
+  async topTenSectionId(): Promise<string | null> {
+    const row = await this.prismaService.client.setting.findUnique({
+      where: { key: TOP_TEN_SECTION_SETTING },
+    });
+    return row?.value || null;
+  }
+
+  // What the app shows as "Top 10" by itself (see fetchMovies in the app) - the admin's starting
+  // point when they take the row over.
+  async automaticTopTen(): Promise<string[]> {
+    const { items } = await this.movies.list({ sort: 'popularity', limit: 30, available: true });
+    return items
+      .filter((m) => m.artwork?.poster && !m.comingSoon)
+      .slice(0, TOP_TEN_ITEMS)
+      .map((m) => m.id);
+  }
+
+  // `withTopTen`: app versions that know the admin's "Top 10" row ask for it. Older ones never get
+  // it - they would draw it as one more ordinary row next to their own.
+  async list(available = false, withTopTen = false): Promise<HomeSectionDto[]> {
+    const topTenId = await this.topTenSectionId();
     const sections = await this.prismaService.client.homeSection.findMany({
-      where: { isVisible: true },
+      where: topTenId
+        ? withTopTen
+          ? { OR: [{ isVisible: true }, { id: topTenId }] }
+          : { isVisible: true, id: { not: topTenId } }
+        : { isVisible: true },
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
       include: { items: { orderBy: { position: 'asc' } } },
     });
 
     const result: HomeSectionDto[] = [];
     for (const section of sections) {
+      if (section.id === topTenId) {
+        result.push({
+          id: section.id,
+          kind: section.kind,
+          titleAr: section.titleAr,
+          titleEn: section.titleEn,
+          items: section.isVisible
+            ? await this.customItems(section.items, TOP_TEN_ITEMS, available)
+            : [],
+          hasMore: false,
+          topTen: true,
+        });
+        continue;
+      }
       if (section.kind === 'RULE') {
         const { items, hasMore } = await this.ruleItems(
           parseSectionRule(section.rule),
@@ -429,8 +474,11 @@ export class HomeSectionsController {
   @Public()
   @Get('sections')
   @ApiOperation({ summary: 'Admin-managed home screen rows, in display order (visible ones only)' })
-  sections(@Query('available') available?: string): Promise<HomeSectionDto[]> {
-    return this.useCases.list(available === 'true');
+  sections(
+    @Query('available') available?: string,
+    @Query('topTen') topTen?: string,
+  ): Promise<HomeSectionDto[]> {
+    return this.useCases.list(available === 'true', topTen === 'true');
   }
 
   @PublicCache()

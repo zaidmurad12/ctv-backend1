@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, Film, Loader2, Plus, Search, Tv, X } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowDown, ArrowRight, ArrowUp, Film, Loader2, Plus, Search, Tv, X } from 'lucide-react';
 import { AdminLayout } from '../components/Sidebar';
+import { Notice, PageHeader } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { adminService } from '../services/adminService';
 import type { AdminFeaturedItemDto, AdminMovieSummaryDto, AdminShowSummaryDto } from '../lib/types';
@@ -23,7 +25,7 @@ export default function BannerPage() {
     adminService
       .listFeatured()
       .then(setFeatured)
-      .catch((err) => setError(err instanceof Error ? err.message : 'تعذّر تحميل البنر الحالي.'));
+      .catch((err) => setError(err instanceof Error ? err.message : 'تعذّر تحميل السلايدر.'));
   }
 
   useEffect(() => {
@@ -76,9 +78,9 @@ export default function BannerPage() {
     setMessage(null);
     try {
       await adminService.setFeatured(featured.map((f) => ({ id: f.id, type: f.type })));
-      setMessage('تم حفظ ترتيب البنر.');
+      setMessage('تم حفظ السلايدر.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'فشل حفظ البنر.');
+      setError(err instanceof Error ? err.message : 'فشل الحفظ.');
     } finally {
       setSaving(false);
     }
@@ -88,21 +90,23 @@ export default function BannerPage() {
 
   return (
     <AdminLayout>
-      <h1 className="text-2xl font-black mb-1">البنر الرئيسي</h1>
-      <p className="text-sm text-zinc-500 mb-6">
-        اختر الأفلام والمسلسلات التي تظهر في البنر المتحرك بالصفحة الرئيسية ورتّبها.
-      </p>
-
-      {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
-      {message && <p className="text-sm text-emerald-400 mb-4">{message}</p>}
+      <Link
+        href="/home-sections"
+        className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-semibold text-zinc-400 hover:text-white mb-2"
+      >
+        <ArrowRight size={13} />
+        واجهة التطبيق
+      </Link>
+      <PageHeader
+        title="اختيار السلايدر يدوياً"
+        text="يُستخدم حين لا يكون للسلايدر صف محدد في صفحة واجهة التطبيق. إن تركته فارغاً عرض الأحدث."
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-5">
+        <section className="card p-4 md:p-5">
           <h2 className="text-sm font-black mb-4">الترتيب الحالي ({featured.length})</h2>
           {featured.length === 0 ? (
-            <p className="text-xs text-zinc-600 mb-2">
-              لا يوجد بنر مخصّص بعد - سيعرض التطبيق أحدث الأفلام تلقائيًا حتى تختار هنا.
-            </p>
+            <p className="text-xs text-zinc-600 mb-2">لم تختر شيئاً بعد.</p>
           ) : (
             <div className="space-y-2 mb-4">
               {featured.map((f, i) => (
@@ -124,34 +128,41 @@ export default function BannerPage() {
                     <div className="w-8 h-11 rounded bg-zinc-900 shrink-0" />
                   )}
                   {f.type === 'show' ? (
-                    <Tv size={12} className="shrink-0 text-zinc-500" />
+                    <Tv size={12} className="hidden sm:block shrink-0 text-zinc-500" />
                   ) : (
-                    <Film size={12} className="shrink-0 text-zinc-500" />
+                    <Film size={12} className="hidden sm:block shrink-0 text-zinc-500" />
                   )}
-                  <span className="flex-1 min-w-0 text-sm font-semibold truncate">{f.title}</span>
-                  <button
-                    type="button"
-                    disabled={i === 0}
-                    onClick={() => move(i, -1)}
-                    className="shrink-0 p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-20"
-                  >
-                    <ArrowUp size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    disabled={i === featured.length - 1}
-                    onClick={() => move(i, 1)}
-                    className="shrink-0 p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-20"
-                  >
-                    <ArrowDown size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeItem(f.id, f.type)}
-                    className="shrink-0 p-1.5 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
-                  >
-                    <X size={14} />
-                  </button>
+                  <span className="flex-1 min-w-0 text-sm font-semibold truncate">
+                    {f.titleAr || f.title}
+                  </span>
+                  <div className="flex shrink-0">
+                    <button
+                      type="button"
+                      aria-label="أعلى"
+                      disabled={i === 0}
+                      onClick={() => move(i, -1)}
+                      className="icon-btn !w-8 sm:!w-10"
+                    >
+                      <ArrowUp size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="أسفل"
+                      disabled={i === featured.length - 1}
+                      onClick={() => move(i, 1)}
+                      className="icon-btn !w-8 sm:!w-10"
+                    >
+                      <ArrowDown size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="إزالة"
+                      onClick={() => removeItem(f.id, f.type)}
+                      className="icon-btn !w-8 sm:!w-10 hover:text-red-400"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -160,15 +171,15 @@ export default function BannerPage() {
             type="button"
             disabled={saving}
             onClick={() => void save()}
-            className="w-full flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-colors disabled:opacity-50"
+            className="w-full btn-primary shrink-0"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : null}
             حفظ الترتيب
           </button>
         </section>
 
-        <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-5">
-          <h2 className="text-sm font-black mb-4">إضافة إلى البنر</h2>
+        <section className="card p-4 md:p-5">
+          <h2 className="text-sm font-black mb-4">إضافة</h2>
           <div className="flex gap-2 mb-3">
             <button
               type="button"
@@ -211,7 +222,7 @@ export default function BannerPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={searchType === 'movie' ? 'ابحث عن فيلم...' : 'ابحث عن مسلسل...'}
-                className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 pr-9 pl-3 text-sm outline-none focus:border-zinc-600"
+                className="field w-full ps-9"
               />
             </div>
             <button
@@ -224,7 +235,7 @@ export default function BannerPage() {
           </form>
 
           {results.length === 0 ? (
-            <p className="text-xs text-zinc-600">ابحث لإضافته إلى البنر.</p>
+            <p className="text-xs text-zinc-600">ابحث عن فيلم أو مسلسل لإضافته.</p>
           ) : (
             <div className="space-y-2">
               {results.map((item) => {
@@ -245,7 +256,7 @@ export default function BannerPage() {
                       <div className="w-8 h-11 rounded bg-zinc-900 shrink-0" />
                     )}
                     <span className="flex-1 min-w-0 text-sm font-semibold truncate">
-                      {item.title}
+                      {item.titleAr || item.title}
                     </span>
                     <button
                       type="button"
@@ -263,6 +274,14 @@ export default function BannerPage() {
           )}
         </section>
       </div>
+      <Notice
+        error={error}
+        message={message}
+        onClose={() => {
+          setError(null);
+          setMessage(null);
+        }}
+      />
     </AdminLayout>
   );
 }

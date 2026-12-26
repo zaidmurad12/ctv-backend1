@@ -32,7 +32,7 @@ export default function ComingSoonSelect({ override, current, onSave }: Props) {
         value={value}
         disabled={saving}
         onChange={(e) => void change(e.target.value as Choice)}
-        className="bg-black border border-zinc-800 rounded-lg py-2 px-3 text-sm outline-none focus:border-zinc-600 disabled:opacity-50"
+        className="field"
       >
         <option value="auto">تلقائي (حالياً: {current ? 'قريباً' : 'متاح'})</option>
         <option value="on">قريباً دائماً</option>

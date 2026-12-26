@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, CircleX, Loader2, Play, Square } from 'lucide-react';
 import { AdminLayout } from '../components/Sidebar';
+import { PageHeader } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { adminService } from '../services/adminService';
 import { checkTitle, type CheckResult, type CheckTitle } from '../lib/sourceMatch';
@@ -105,35 +106,30 @@ export default function SourceCheckPage() {
 
   return (
     <AdminLayout>
-      <div className="p-6 space-y-5" dir="rtl">
-        <div>
-          <h1 className="text-xl font-black text-white">فحص التوافق مع المصادر</h1>
-          <p className="text-xs text-zinc-400 mt-1">
-            يبحث عن كل عمل في سينمانا و CEE من متصفحك (المصادر تعمل من داخل العراق فقط) ويحفظ
-            النتيجة كعلامة متوافق / غير متوافق، يمكن بعدها فلترة قوائم الأفلام والمسلسلات بها. العمل
-            يُعد متوافقاً فقط إذا وُجد وله فيديو فعلاً.
-          </p>
-        </div>
-
+      <PageHeader
+        title="فحص التوفّر"
+        text="يبحث في سينمانا وسي ويعلّم كل فيلم ومسلسل: متوفر أو غير متوفر. المصادر لا تجيب إلا من داخل العراق، لذلك يعمل الفحص من جهازك."
+      />
+      <div className="space-y-4">
         <TvSyncLog />
 
-        <h2 className="text-sm font-black text-white pt-2">فحص يدوي من المتصفح</h2>
+        <h2 className="text-sm font-black text-white pt-3">فحص شامل</h2>
         <div className="flex flex-wrap gap-3 items-center">
           <select
             value={scope}
             disabled={running}
             onChange={(e) => setScope(e.target.value as Scope)}
-            className="px-3 py-2 rounded-lg text-xs font-semibold bg-black border border-zinc-800 text-white"
+            className="field"
           >
-            <option value="unchecked">الأعمال التي لم تُفحص بعد</option>
-            <option value="unmatched">إعادة فحص غير المتوافقة</option>
-            <option value="all">كل الأعمال</option>
+            <option value="unchecked">ما لم يُفحص بعد</option>
+            <option value="unmatched">إعادة فحص غير المتوفر</option>
+            <option value="all">الكل</option>
           </select>
           <select
             value={kind}
             disabled={running}
             onChange={(e) => setKind(e.target.value as Kind)}
-            className="px-3 py-2 rounded-lg text-xs font-semibold bg-black border border-zinc-800 text-white"
+            className="field"
           >
             <option value="both">الأفلام والمسلسلات</option>
             <option value="movie">الأفلام فقط</option>
@@ -145,33 +141,29 @@ export default function SourceCheckPage() {
               onClick={() => {
                 stopRef.current = true;
               }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-red-400 border border-red-500/30 hover:bg-red-500/10"
+              className="btn-danger"
             >
               <Square size={12} />
               إيقاف
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => void run()}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-black bg-white hover:bg-zinc-200"
-            >
+            <button type="button" onClick={() => void run()} className="btn-primary">
               <Play size={12} />
               بدء الفحص
             </button>
           )}
         </div>
 
-        <div className="rounded-xl border border-zinc-800 p-4 space-y-3">
-          <div className="flex flex-wrap gap-6 text-sm">
+        <div className="card p-4 space-y-3">
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
             <span className="text-zinc-300">
               تم فحص: <b className="text-white">{done}</b> من {total}
             </span>
             <span className="text-emerald-400">
-              متوافق: <b>{matched}</b>
+              متوفر: <b>{matched}</b>
             </span>
             <span className="text-red-400">
-              غير متوافق: <b>{unmatched}</b>
+              غير متوفر: <b>{unmatched}</b>
             </span>
             {published > 0 && (
               <span className="text-sky-400">
@@ -196,7 +188,7 @@ export default function SourceCheckPage() {
             onClick={() => setShowOnly('unmatched')}
             className={`px-3 py-1.5 rounded-lg border ${showOnly === 'unmatched' ? 'bg-white text-black border-white' : 'border-zinc-800 text-zinc-300'}`}
           >
-            غير المتوافقة فقط
+            غير المتوفر فقط
           </button>
           <button
             type="button"
@@ -213,7 +205,7 @@ export default function SourceCheckPage() {
             <a
               key={`${title.type}:${title.id}`}
               href={title.type === 'movie' ? `/movies/${title.id}` : `/shows/${title.id}`}
-              className="flex items-center gap-3 px-4 py-2 text-xs hover:bg-zinc-900"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-xs hover:bg-zinc-900"
             >
               {result.match ? (
                 <CircleCheck size={14} className="text-emerald-400 shrink-0" />
@@ -224,7 +216,7 @@ export default function SourceCheckPage() {
               <span className="text-zinc-500">{title.title}</span>
               <span className="text-zinc-600">{title.year ?? ''}</span>
               <span className="text-zinc-600">{title.type === 'movie' ? 'فيلم' : 'مسلسل'}</span>
-              <span className="mr-auto text-zinc-400">
+              <span className="ms-auto text-zinc-400">
                 {title.status === 'DRAFT'
                   ? result.match
                     ? '(كان مسودة — نُشر) '

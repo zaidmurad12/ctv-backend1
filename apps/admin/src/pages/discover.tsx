@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Loader2, Search, ShieldAlert, ShieldCheck, Sparkles } from 'lucide-react';
+import { Loader2, Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { AdminLayout } from '../components/Sidebar';
+import { Notice, PageHeader, Tabs } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { adminService } from '../services/adminService';
+import { genreLabel } from '../lib/labels';
 import type {
   ArchiveDiscoverCandidateDto,
   DiscoverCandidateDto,
@@ -239,7 +241,7 @@ export default function DiscoverPage() {
       const okCount = outcomes.filter((o) => o.success).length;
       const failed = outcomes.filter((o) => !o.success);
       setMessage(
-        `تم استيراد ${okCount} من ${outcomes.length}.` +
+        `أُضيف ${okCount} من ${outcomes.length}.` +
           (failed.length ? ` فشل: ${failed.map((f) => f.tmdbId).join(', ')}` : ''),
       );
       // Removed from the visible results outright (was left in, grayed out, marked
@@ -254,7 +256,7 @@ export default function DiscoverPage() {
         return next;
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'فشل الاستيراد.');
+      setError(err instanceof Error ? err.message : 'فشلت الإضافة.');
     } finally {
       setImporting(false);
     }
@@ -324,7 +326,7 @@ export default function DiscoverPage() {
       const okCount = outcomes.filter((o) => o.success).length;
       const failed = outcomes.filter((o) => !o.success);
       setArchiveMessage(
-        `تم استيراد ${okCount} من ${outcomes.length}.` +
+        `أُضيف ${okCount} من ${outcomes.length}.` +
           (failed.length
             ? ` فشل: ${failed.map((f) => `${f.identifier} (${f.error ?? ''})`).join('، ')}`
             : ''),
@@ -337,7 +339,7 @@ export default function DiscoverPage() {
         return next;
       });
     } catch (err) {
-      setArchiveError(err instanceof Error ? err.message : 'فشل الاستيراد.');
+      setArchiveError(err instanceof Error ? err.message : 'فشلت الإضافة.');
     } finally {
       setImportingArchive(false);
     }
@@ -347,48 +349,29 @@ export default function DiscoverPage() {
 
   return (
     <AdminLayout>
-      <div className="max-w-5xl">
-        <div className="flex items-center gap-2 mb-1">
-          <Sparkles size={20} />
-          <h1 className="text-2xl font-black">استيراد ذكي</h1>
-        </div>
-        <p className="text-sm text-zinc-500 mb-6">
-          ابحث في مكتبة مزوّد واستورد ما تختاره فقط دفعة واحدة - الأعمال الموجودة أصلاً في القاعدة
-          تُعلَّم تلقائيًا لتجنّب التكرار.
-        </p>
-
-        <div className="flex items-center gap-2 mb-6">
-          <button
-            type="button"
-            onClick={() => setSource('tmdb')}
-            className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
-              source === 'tmdb'
-                ? 'bg-white text-black'
-                : 'bg-white/5 text-zinc-400 hover:text-white'
-            }`}
-          >
-            TMDB
-          </button>
-          <button
-            type="button"
-            onClick={() => setSource('archive')}
-            className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors ${
-              source === 'archive'
-                ? 'bg-white text-black'
-                : 'bg-white/5 text-zinc-400 hover:text-white'
-            }`}
-          >
-            Internet Archive (أفلام ملكية عامة)
-          </button>
+      <PageHeader
+        title="إضافة من TMDB"
+        text="ابحث واختر ما تريد وأضفه دفعة واحدة. ما هو موجود في التطبيق لا يظهر في النتائج."
+      />
+      <div>
+        <div className="mb-4">
+          <Tabs
+            value={source}
+            onChange={setSource}
+            options={[
+              ['tmdb', 'TMDB'],
+              ['archive', 'أفلام الملكية العامة'],
+            ]}
+          />
         </div>
 
         {source === 'tmdb' && (
           <>
-            <div className="bg-white/5 border border-zinc-800 rounded-xl p-5 mb-6 grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="card p-4 mb-6 grid grid-cols-2 md:grid-cols-4 gap-3">
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value as 'movie' | 'show')}
-                className="px-3 py-2 rounded-lg text-sm font-semibold bg-black border border-zinc-800 text-white col-span-2 md:col-span-1"
+                className="field col-span-2 md:col-span-1"
               >
                 <option value="movie">أفلام</option>
                 <option value="show">مسلسلات</option>
@@ -397,7 +380,7 @@ export default function DiscoverPage() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as DiscoverParams['sortBy'])}
-                className="px-3 py-2 rounded-lg text-sm font-semibold bg-black border border-zinc-800 text-white col-span-2 md:col-span-1"
+                className="field col-span-2 md:col-span-1"
               >
                 {SORTS.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -410,18 +393,14 @@ export default function DiscoverPage() {
                 value={year}
                 onChange={(e) => setYear(e.target.value.replace(/\D/g, ''))}
                 placeholder="السنة (اختياري)"
-                className="px-3 py-2 rounded-lg text-sm bg-black border border-zinc-800 text-white placeholder:text-zinc-600"
+                className="field"
               />
 
-              <select
-                value={genre}
-                onChange={(e) => setGenre(e.target.value)}
-                className="px-3 py-2 rounded-lg text-sm font-semibold bg-black border border-zinc-800 text-white"
-              >
+              <select value={genre} onChange={(e) => setGenre(e.target.value)} className="field">
                 <option value="">كل التصنيفات</option>
                 {GENRES.map((g) => (
                   <option key={g} value={g}>
-                    {g}
+                    {genreLabel(g)}
                   </option>
                 ))}
               </select>
@@ -429,7 +408,7 @@ export default function DiscoverPage() {
               <select
                 value={originalLanguage}
                 onChange={(e) => setOriginalLanguage(e.target.value)}
-                className="px-3 py-2 rounded-lg text-sm font-semibold bg-black border border-zinc-800 text-white"
+                className="field"
               >
                 <option value="">كل اللغات</option>
                 {LANGUAGES.map((l) => (
@@ -439,40 +418,45 @@ export default function DiscoverPage() {
                 ))}
               </select>
 
-              <input
-                type="number"
-                min={1}
-                max={50}
-                value={limit}
-                onChange={(e) => setLimit(Math.max(1, Math.min(50, Number(e.target.value) || 10)))}
-                placeholder="العدد"
-                className="px-3 py-2 rounded-lg text-sm bg-black border border-zinc-800 text-white placeholder:text-zinc-600"
-              />
+              <label className="flex items-center gap-2 text-xs text-zinc-400">
+                <span className="shrink-0">كم نتيجة</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={limit}
+                  onChange={(e) =>
+                    setLimit(Math.max(1, Math.min(50, Number(e.target.value) || 10)))
+                  }
+                  placeholder="العدد"
+                  className="field min-w-0 w-full"
+                />
+              </label>
 
-              <input
-                type="number"
-                min={0}
-                max={5000}
-                value={minVoteCount}
-                onChange={(e) => setMinVoteCount(Math.max(0, Number(e.target.value) || 0))}
-                placeholder="أدنى عدد أصوات (10)"
-                title="أعمال أقل شهرة عالميًا (مصرية/خليجية...) عادة ما يكون عدد الأصوات عليها في TMDB منخفضًا جدًا - اخفضه أكثر إن لم تظهر نتائج كافية."
-                className="px-3 py-2 rounded-lg text-sm bg-black border border-zinc-800 text-white placeholder:text-zinc-600"
-              />
+              <label className="flex items-center gap-2 text-xs text-zinc-400">
+                <span className="shrink-0">أقل عدد أصوات</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={5000}
+                  value={minVoteCount}
+                  onChange={(e) => setMinVoteCount(Math.max(0, Number(e.target.value) || 0))}
+                  placeholder="أدنى عدد أصوات (10)"
+                  title="الأفلام والمسلسلات الأقل شهرة عالمياً (مصرية/خليجية...) عادة ما يكون عدد الأصوات عليها في TMDB منخفضًا جدًا - اخفضه أكثر إن لم تظهر نتائج كافية."
+                  className="field min-w-0 w-full"
+                />
+              </label>
 
               <button
                 type="button"
                 onClick={() => void search()}
                 disabled={searching}
-                className="col-span-2 md:col-span-4 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                className="col-span-2 md:col-span-4 btn-primary shrink-0"
               >
                 {searching ? <Loader2 size={16} className="animate-spin" /> : <Search size={16} />}
                 بحث
               </button>
             </div>
-
-            {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
-            {message && <p className="text-sm text-emerald-400 mb-4">{message}</p>}
 
             {searched && results.length === 0 && !searching && (
               <p className="text-sm text-zinc-500">لا توجد نتائج مطابقة لهذه المعايير.</p>
@@ -488,10 +472,10 @@ export default function DiscoverPage() {
                     type="button"
                     onClick={() => void importSelected()}
                     disabled={importing || selected.size === 0}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold bg-emerald-500 text-black hover:bg-emerald-400 transition-colors disabled:opacity-40"
+                    className="btn-primary"
                   >
                     {importing && <Loader2 size={14} className="animate-spin" />}
-                    استيراد المحدد ({selected.size})
+                    إضافة المحدد ({selected.size})
                   </button>
                 </div>
 
@@ -507,7 +491,7 @@ export default function DiscoverPage() {
                     >
                       <input
                         type="checkbox"
-                        className="absolute top-2 right-2 accent-white z-10"
+                        className="absolute top-2 right-2 accent-white z-10 w-5 h-5"
                         checked={selected.has(r.tmdbId)}
                         onChange={() => toggle(r.tmdbId)}
                       />
@@ -548,7 +532,7 @@ export default function DiscoverPage() {
 
         {source === 'archive' && (
           <>
-            <div className="bg-white/5 border border-zinc-800 rounded-xl p-5 mb-6 grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="card p-4 mb-6 grid grid-cols-2 md:grid-cols-4 gap-3">
               <input
                 value={archiveQuery}
                 onChange={(e) => setArchiveQuery(e.target.value)}
@@ -559,13 +543,13 @@ export default function DiscoverPage() {
                   }
                 }}
                 placeholder="اسم الفيلم (اختياري - اتركه فارغًا للتصفح)"
-                className="col-span-2 px-3 py-2 rounded-lg text-sm bg-black border border-zinc-800 text-white placeholder:text-zinc-600"
+                className="col-span-2 field"
               />
 
               <select
                 value={archiveSortBy}
                 onChange={(e) => setArchiveSortBy(e.target.value as 'downloads' | 'addeddate')}
-                className="px-3 py-2 rounded-lg text-sm font-semibold bg-black border border-zinc-800 text-white"
+                className="field"
               >
                 <option value="downloads">الأشهر</option>
                 <option value="addeddate">الأحدث إضافةً للأرشيف</option>
@@ -574,12 +558,12 @@ export default function DiscoverPage() {
               <select
                 value={archiveGenre}
                 onChange={(e) => setArchiveGenre(e.target.value)}
-                className="px-3 py-2 rounded-lg text-sm font-semibold bg-black border border-zinc-800 text-white"
+                className="field"
               >
                 <option value="">كل التصنيفات</option>
                 {ARCHIVE_GENRES.map((g) => (
                   <option key={g} value={g}>
-                    {g}
+                    {genreLabel(g)}
                   </option>
                 ))}
               </select>
@@ -587,7 +571,7 @@ export default function DiscoverPage() {
               <select
                 value={archiveLanguage}
                 onChange={(e) => setArchiveLanguage(e.target.value)}
-                className="px-3 py-2 rounded-lg text-sm font-semibold bg-black border border-zinc-800 text-white"
+                className="field"
               >
                 <option value="">كل اللغات</option>
                 {ARCHIVE_LANGUAGES.map((l) => (
@@ -601,7 +585,7 @@ export default function DiscoverPage() {
                 type="button"
                 onClick={() => void searchArchive()}
                 disabled={searchingArchive}
-                className="col-span-2 md:col-span-4 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                className="col-span-2 md:col-span-4 btn-primary shrink-0"
               >
                 {searchingArchive ? (
                   <Loader2 size={16} className="animate-spin" />
@@ -618,9 +602,6 @@ export default function DiscoverPage() {
               ملكية عامة موثّق أو بدون تطابق في TMDB لا يمكن تحديدها.
             </p>
 
-            {archiveError && <p className="text-sm text-red-400 mb-4">{archiveError}</p>}
-            {archiveMessage && <p className="text-sm text-emerald-400 mb-4">{archiveMessage}</p>}
-
             {archiveSearched && archiveResults.length === 0 && !searchingArchive && (
               <p className="text-sm text-zinc-500">لا توجد نتائج مطابقة.</p>
             )}
@@ -635,10 +616,10 @@ export default function DiscoverPage() {
                     type="button"
                     onClick={() => void importSelectedArchive()}
                     disabled={importingArchive || archiveSelected.size === 0}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold bg-emerald-500 text-black hover:bg-emerald-400 transition-colors disabled:opacity-40"
+                    className="btn-primary"
                   >
                     {importingArchive && <Loader2 size={14} className="animate-spin" />}
-                    استيراد المحدد ({archiveSelected.size})
+                    إضافة المحدد ({archiveSelected.size})
                   </button>
                 </div>
 
@@ -659,7 +640,7 @@ export default function DiscoverPage() {
                       >
                         <input
                           type="checkbox"
-                          className="absolute top-2 right-2 accent-white z-10"
+                          className="absolute top-2 right-2 accent-white z-10 w-5 h-5"
                           checked={archiveSelected.has(r.identifier)}
                           disabled={disabled}
                           onChange={() => toggleArchive(r.identifier)}
@@ -711,6 +692,16 @@ export default function DiscoverPage() {
           </>
         )}
       </div>
+      <Notice
+        error={error ?? archiveError}
+        message={message ?? archiveMessage}
+        onClose={() => {
+          setError(null);
+          setArchiveError(null);
+          setMessage(null);
+          setArchiveMessage(null);
+        }}
+      />
     </AdminLayout>
   );
 }

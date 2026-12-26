@@ -1,27 +1,35 @@
 import { useEffect, useState } from 'react';
 import { AdminLayout } from '../components/Sidebar';
+import { Notice, PageHeader } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { adminService } from '../services/adminService';
-import type { UserResponseDto, UserRole } from '../lib/types';
+import { ROLE_LABEL } from '../lib/labels';
+import type { PaginationMeta, UserResponseDto, UserRole } from '../lib/types';
 
 const ROLES: UserRole[] = ['ADMIN', 'EDITOR', 'VIEWER'];
 
 export default function UsersPage() {
   const { isLoading, user: currentUser } = useAuth();
   const [users, setUsers] = useState<UserResponseDto[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [page, setPage] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   function load() {
     adminService
-      .listUsers()
-      .then((result) => setUsers(result.items))
+      .listUsers(page)
+      .then((result) => {
+        setUsers(result.items);
+        setMeta(result.meta);
+      })
       .catch((err) => setError(err instanceof Error ? err.message : 'تعذّر تحميل المستخدمين.'));
   }
 
   useEffect(() => {
     if (currentUser) load();
-  }, [currentUser]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser, page]);
 
   async function changeRole(u: UserResponseDto, role: UserRole) {
     setBusyId(u.id);
@@ -51,30 +59,32 @@ export default function UsersPage() {
 
   return (
     <AdminLayout>
-      <h1 className="text-2xl font-black mb-1">المستخدمون</h1>
-      <p className="text-sm text-zinc-500 mb-8">إدارة صلاحيات وحالة الحسابات.</p>
+      <PageHeader
+        title="المستخدمون"
+        text={meta ? `${meta.total.toLocaleString('en')} حساب. المدير وحده يدخل هذه اللوحة.` : ' '}
+      />
 
-      {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
-
-      <div className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl overflow-hidden">
+      <div className="card overflow-hidden">
         {users.map((u, i) => (
           <div
             key={u.id}
-            className={`flex items-center gap-4 px-6 py-4 ${i > 0 ? 'border-t border-zinc-800' : ''}`}
+            className={`flex flex-wrap items-center gap-2 px-4 py-3 ${i > 0 ? 'border-t border-zinc-900' : ''}`}
           >
-            <div className="flex-1">
-              <div className="font-bold">{u.username}</div>
-              <div className="text-xs text-zinc-500 mt-0.5">{u.email}</div>
+            <div className="flex-1 min-w-[10rem]">
+              <div className="font-bold text-sm truncate">{u.username}</div>
+              <div className="text-xs text-zinc-500 mt-0.5 truncate" dir="ltr">
+                {u.email}
+              </div>
             </div>
             <select
               value={u.role}
               disabled={busyId === u.id || u.id === currentUser.id}
               onChange={(event) => void changeRole(u, event.target.value as UserRole)}
-              className="px-3 py-2 rounded-lg text-xs font-semibold bg-black border border-zinc-800 text-white disabled:opacity-50"
+              className="field disabled:opacity-50"
             >
               {ROLES.map((role) => (
                 <option key={role} value={role}>
-                  {role}
+                  {ROLE_LABEL[role]}
                 </option>
               ))}
             </select>
@@ -82,17 +92,37 @@ export default function UsersPage() {
               type="button"
               disabled={busyId === u.id || u.id === currentUser.id}
               onClick={() => void toggleActive(u)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-colors disabled:opacity-50 ${
-                u.isActive
-                  ? 'bg-white text-black hover:bg-zinc-200'
-                  : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-800'
-              }`}
+              className={u.isActive ? 'btn' : 'btn-danger'}
             >
-              {u.isActive ? 'نشط' : 'موقوف'}
+              {u.isActive ? 'إيقاف' : 'موقوف - تفعيل'}
             </button>
           </div>
         ))}
       </div>
+      {meta && meta.totalPages > 1 && (
+        <div className="flex items-center justify-center gap-3 mt-5">
+          <button
+            type="button"
+            disabled={!meta.hasPrevious}
+            onClick={() => setPage((n) => n - 1)}
+            className="btn"
+          >
+            السابق
+          </button>
+          <span className="text-xs text-zinc-400">
+            صفحة {meta.page} من {meta.totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={!meta.hasNext}
+            onClick={() => setPage((n) => n + 1)}
+            className="btn"
+          >
+            التالي
+          </button>
+        </div>
+      )}
+      <Notice error={error} onClose={() => setError(null)} />
     </AdminLayout>
   );
 }

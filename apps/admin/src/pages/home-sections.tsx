@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowDown,
   ArrowLeft,
@@ -16,7 +17,9 @@ import {
   Loader2,
   Plus,
   Search,
+  Settings2,
   Trash2,
+  Undo2,
   Check,
   X,
 } from 'lucide-react';
@@ -29,7 +32,9 @@ import SectionTitles, {
   tmdbSize,
   type ArtworkTarget,
 } from '../components/SectionTitles';
+import { Notice, PageHeader, Tabs } from '../components/ui';
 import { adminService } from '../services/adminService';
+import { genreLabel, languageLabel, statusLabel } from '../lib/labels';
 import type {
   HomeSectionMissingTitle,
   AdminMovieSummaryDto,
@@ -44,12 +49,12 @@ import type {
 } from '../lib/types';
 
 const KIND_LABEL: Record<HomeSectionKind, string> = {
-  RECENT: 'الأحدث (تلقائي)',
-  POPULAR: 'الأكثر شعبية (تلقائي)',
-  TOP_RATED: 'الأعلى تقييماً (تلقائي)',
-  SERIES: 'المسلسلات (تلقائي)',
-  CUSTOM: 'قائمة مخصصة',
-  RULE: 'قسم ذكي (يتحدّث تلقائياً)',
+  RECENT: 'تلقائي',
+  POPULAR: 'تلقائي',
+  TOP_RATED: 'تلقائي',
+  SERIES: 'تلقائي',
+  CUSTOM: 'قائمة يدوية',
+  RULE: 'ذكي',
 };
 
 const BUILTIN_DEFAULTS: Record<
@@ -74,8 +79,9 @@ const PRESET_LABEL: Record<string, string> = {
   'trending-tv-week': 'مسلسلات رائجة هذا الأسبوع',
 };
 
-const inputCls = 'px-3 py-2 rounded-lg text-xs bg-black border border-zinc-800 text-white';
-const btnCls = 'px-3 py-2 rounded-lg text-xs font-bold border border-zinc-700 hover:bg-zinc-800';
+const inputCls = 'field';
+const btnCls = 'btn';
+const primaryCls = 'btn-primary';
 
 type ImportSource = 'preset' | 'list' | 'discover' | 'imdb';
 
@@ -202,30 +208,6 @@ function sortImdbRows(rows: ImdbRow[], sort: ImdbSort): ImdbRow[] {
   });
 }
 
-const LANGUAGE_AR: Record<string, string> = {
-  ar: 'العربية',
-  tr: 'التركية',
-  en: 'الإنجليزية',
-  es: 'الإسبانية',
-  fr: 'الفرنسية',
-  de: 'الألمانية',
-  it: 'الإيطالية',
-  hi: 'الهندية',
-  ko: 'الكورية',
-  ja: 'اليابانية',
-  zh: 'الصينية',
-  cn: 'الصينية',
-  ru: 'الروسية',
-  pt: 'البرتغالية',
-  fa: 'الفارسية',
-  ur: 'الأردية',
-  th: 'التايلاندية',
-  he: 'العبرية',
-  nl: 'الهولندية',
-  sv: 'السويدية',
-  pl: 'البولندية',
-  id: 'الإندونيسية',
-};
 const LANGUAGE_EN: Record<string, string> = {
   ar: 'Arabic',
   tr: 'Turkish',
@@ -265,7 +247,7 @@ const SORT_LABEL: Record<HomeSectionRule['sort'], string> = {
 function ruleTitles(rule: HomeSectionRule): { ar: string; en: string } {
   // (the minimum rating is a filter, not part of the auto name)
   const media = MEDIA_LABEL[rule.media];
-  const langAr = rule.language ? ` ${LANGUAGE_AR[rule.language] ?? rule.language}` : '';
+  const langAr = rule.language ? ` ${languageLabel(rule.language)}` : '';
   const langEn = rule.language ? `${LANGUAGE_EN[rule.language] ?? rule.language} ` : '';
   if (rule.sort === 'sourceAdded') {
     if (rule.media === 'movie') return { ar: 'أفلام مضافة حديثاً', en: 'Recently Added Movies' };
@@ -401,7 +383,7 @@ function SmartSectionForm({
           onChange={(e) => setAiPrompt(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void generateWithAi()}
           placeholder="مثال: أفضل 50 فيلماً عربياً كلاسيكياً أو أفلام عادل إمام"
-          className={`${inputCls} min-w-[320px] flex-1`}
+          className={`${inputCls} flex-1 basis-full sm:basis-0`}
         />
         <button
           className={btnCls}
@@ -415,7 +397,7 @@ function SmartSectionForm({
       <p className="text-[11px] text-zinc-500">
         يحوّل الوصف إلى فلاتر قابلة للمراجعة والتعديل. محتوى القسم يتجدد تلقائياً مع تحديث الكتالوج.
       </p>
-      <div className="flex flex-wrap gap-2 items-center">
+      <div className="form-grid">
         <select
           value={media}
           onChange={(e) => setMedia(e.target.value as HomeSectionRule['media'])}
@@ -429,7 +411,7 @@ function SmartSectionForm({
           <option value="">كل اللغات</option>
           {languages.map((code) => (
             <option key={code} value={code}>
-              {LANGUAGE_AR[code] ?? code}
+              {languageLabel(code)}
             </option>
           ))}
         </select>
@@ -448,7 +430,7 @@ function SmartSectionForm({
           <option value="">كل التصنيفات</option>
           {genres.map((g) => (
             <option key={g} value={g}>
-              {g}
+              {genreLabel(g)}
             </option>
           ))}
         </select>
@@ -524,7 +506,7 @@ function SmartSectionForm({
           </span>
         ) : preview === null ? null : preview.length === 0 ? (
           <span className="text-amber-400">
-            لا توجد أعمال مطابقة حالياً - خفّف الشروط (أقل تقييم / تصنيف).
+            لا يوجد ما يطابق حالياً - خفّف الشروط (أقل تقييم / تصنيف).
           </span>
         ) : (
           <span>
@@ -535,7 +517,7 @@ function SmartSectionForm({
           </span>
         )}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="form-grid">
         <input
           value={titleAr}
           onChange={(e) => {
@@ -557,7 +539,7 @@ function SmartSectionForm({
         />
       </div>
       <button
-        className={`${btnCls} bg-white text-black`}
+        className={primaryCls}
         disabled={busy || !titleAr.trim() || !titleEn.trim()}
         onClick={() =>
           onCreate({
@@ -721,7 +703,7 @@ function ImportForm({
             className={`${inputCls} w-full font-mono`}
             dir="ltr"
           />
-          <div className="flex flex-wrap gap-2 items-center">
+          <div className="form-grid">
             <label className="text-xs text-zinc-400 flex items-center gap-2">
               الترتيب
               <select
@@ -751,7 +733,7 @@ function ImportForm({
           <p className="text-[11px] text-zinc-400">
             {imdbIds.length === 0
               ? 'لم يُعثر على أي رقم tt بعد.'
-              : `تم العثور على ${imdbIds.length} عمل، سيُطابَق أول ${Math.min(imdbTake, imdbIds.length)} مع التطبيق (غير الموجود يُذكر ولا يُستورد).` +
+              : `تم العثور على ${imdbIds.length} عنوان، سيُطابَق أول ${Math.min(imdbTake, imdbIds.length)} مع التطبيق (غير الموجود يُذكر ولا يُستورد).` +
                 (imdbList.hasColumns ? '' : ' (الترتيب متاح فقط مع ملف CSV المصدَّر من IMDb)')}
           </p>
           {imdbList.hasColumns && imdbIds.length > 0 && (
@@ -807,7 +789,7 @@ function ImportForm({
             <div className="mt-3 border border-zinc-800 rounded-xl p-3">
               <p className="text-xs font-bold">
                 {preview.name || 'قائمة بدون اسم'}{' '}
-                <span className="text-zinc-500 font-normal">· {preview.total} عمل</span>
+                <span className="text-zinc-500 font-normal">· {preview.total} عنوان</span>
               </p>
               {preview.description && (
                 <p className="text-[11px] text-zinc-500 mt-1 line-clamp-2">{preview.description}</p>
@@ -817,7 +799,7 @@ function ImportForm({
                 {preview.items.filter((i) => !i.inCatalog).length} غير موجود (لن يُضاف)
                 {preview.total > preview.items.length && ` (المعروض أول ${preview.items.length})`}
               </p>
-              <div className="grid grid-cols-6 sm:grid-cols-8 gap-2 mt-3 max-h-72 overflow-y-auto">
+              <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 mt-3 max-h-72 overflow-y-auto">
                 {preview.items.map((item) => (
                   <div
                     key={`${item.mediaType}-${item.tmdbId}`}
@@ -849,7 +831,7 @@ function ImportForm({
       )}
 
       {source === 'discover' && (
-        <div className="flex flex-wrap gap-2 items-center">
+        <div className="form-grid">
           <select
             value={kind}
             onChange={(e) => setKind(e.target.value as 'movie' | 'tv')}
@@ -904,7 +886,7 @@ function ImportForm({
       )}
 
       <button
-        className={`${btnCls} bg-white text-black`}
+        className={primaryCls}
         disabled={busy || (source === 'imdb' && imdbIds.length === 0)}
         onClick={submit}
       >
@@ -925,7 +907,7 @@ function MissingTitles({ titles }: { titles: HomeSectionMissingTitle[] }) {
         className="text-amber-300 text-[11px] font-bold flex items-center gap-1"
       >
         {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-        {titles.length} من أعمال القائمة غير موجودة في التطبيق (لم تُضف)
+        {titles.length} من القائمة غير موجود في التطبيق (لم يُضف)
         {unpublished > 0 && ` · منها ${unpublished} موجودة لكن غير منشورة`}
       </button>
       {open && (
@@ -1126,12 +1108,12 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
   // Every title the sources don't have, out of the row in one go (asked once).
   async function removeMissing() {
     if (missing.length === 0) return;
-    if (!confirm(`حذف ${missing.length} عملاً غير متوفر في المصادر من هذا القسم؟`)) return;
+    if (!confirm(`حذف ${missing.length} غير متوفر في المصادر من هذا الصف؟`)) return;
     setBulkBusy(true);
     setError(null);
     try {
       for (const item of missing) await adminService.removeHomeSectionItem(section.id, item.itemId);
-      flash(`حُذف ${missing.length} عملاً غير متوفر.`);
+      flash(`حُذف ${missing.length} غير متوفر.`);
       setOnlyMissing(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'فشل الحذف.');
@@ -1163,13 +1145,13 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
   const inSection = new Set(items.map((item) => `${item.type}:${item.id}`));
   const libraryHits = results.filter((r) => !inSection.has(`${r.kindTag}:${r.id}`));
   const iconBtn =
-    'p-1 rounded hover:bg-zinc-700 text-zinc-300 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent';
+    'flex items-center justify-center w-7 h-8 rounded-lg hover:bg-zinc-700 text-zinc-300 hover:text-white disabled:opacity-20 disabled:hover:bg-transparent';
 
   return (
     <div className="mt-3 border-t border-zinc-800 pt-3 space-y-3">
       {/* The one search box */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[16rem]">
+        <div className="relative flex-1 basis-full sm:basis-0">
           <Search
             size={14}
             className="absolute top-1/2 -translate-y-1/2 start-3 text-zinc-500 pointer-events-none"
@@ -1177,8 +1159,8 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث عن عمل في القسم أو في المكتبة لإضافته (اسم، سنة، أو رابط IMDb)"
-            className="w-full ps-9 pe-20 py-2.5 rounded-lg text-sm bg-black border border-zinc-700 focus:border-zinc-400 outline-none text-white"
+            placeholder="ابحث لإضافة فيلم أو مسلسل (اسم أو رابط IMDb)"
+            className="field w-full ps-9 pe-16"
           />
           {query && (
             <button
@@ -1191,7 +1173,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
         </div>
         <label className="text-[11px] text-zinc-400 flex items-center gap-1.5">
           <input type="checkbox" checked={atTop} onChange={(e) => setAtTop(e.target.checked)} />
-          الإضافة في بداية القسم
+          الإضافة في البداية
         </label>
       </div>
 
@@ -1256,13 +1238,15 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
           <div className="flex items-center gap-2 text-xs mb-2">
             <span className="font-bold">
               {shown.length === 0
-                ? 'غير موجود في القسم - من المكتبة:'
-                : 'من المكتبة (غير موجود في القسم):'}
+                ? 'غير موجود في الصف - من التطبيق:'
+                : 'من التطبيق (غير موجود في الصف):'}
             </span>
             {searching && <Loader2 size={12} className="animate-spin text-zinc-500" />}
           </div>
           {!searching && libraryHits.length === 0 && (
-            <p className="text-[11px] text-zinc-500">لا يوجد في المكتبة عمل منشور بهذا الاسم.</p>
+            <p className="text-[11px] text-zinc-500">
+              لا يوجد في التطبيق فيلم أو مسلسل بهذا الاسم.
+            </p>
           )}
           {libraryHits.length > 0 && (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-2">
@@ -1323,7 +1307,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
             </button>
           ))}
           <span className="text-zinc-500 ms-auto">
-            {filtering ? `${shown.length} من ${items.length} عمل` : `${items.length} عمل`} · اسحب
+            {filtering ? `${shown.length} من ${items.length}` : `العدد ${items.length}`} · اسحب
             البوستر فوق بوستر آخر لنقله إلى مكانه · أول {section.maxItems} تظهر في الصف
           </span>
         </div>
@@ -1336,10 +1320,10 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
         </div>
       )}
       {loaded && items.length === 0 && (
-        <p className="text-xs text-zinc-500">القسم فارغ - ابحث في الأعلى لإضافة أعمال.</p>
+        <p className="text-xs text-zinc-500">الصف فارغ - ابحث في الأعلى لإضافة أفلام أو مسلسلات.</p>
       )}
       {shown.length > 0 && (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(118px,1fr))] gap-3 max-h-[44rem] overflow-y-auto p-1">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2 md:max-h-[44rem] md:overflow-y-auto p-1">
           {shown.map(({ item, index }) => {
             const poster = tmdbSize(item.poster, 'w185');
             const hidden = item.status && item.status !== 'PUBLISHED';
@@ -1367,7 +1351,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                   setDragIndex(null);
                   setOverIndex(null);
                 }}
-                className={`group rounded-xl p-1.5 cursor-grab transition ${
+                className={`group rounded-xl p-1.5 md:cursor-grab transition ${
                   dragging
                     ? 'opacity-30'
                     : over
@@ -1395,7 +1379,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                   )}
                   {hidden ? (
                     <span className="absolute bottom-0 inset-x-0 bg-amber-500/90 text-black text-[10px] font-bold text-center py-0.5">
-                      لن يظهر: {item.status}
+                      لن يظهر: {statusLabel(item.status)}
                     </span>
                   ) : (
                     !item.available && (
@@ -1405,13 +1389,13 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                     )
                   )}
                   {/* Actions on hover */}
-                  <div className="absolute top-1 end-1 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition">
+                  <div className="hover-reveal absolute top-1 end-1 flex flex-col gap-1">
                     <a
                       href={titleHref(item)}
                       target="_blank"
                       rel="noreferrer"
-                      title="فتح صفحة العمل"
-                      className="p-1.5 rounded-full bg-black/75 hover:bg-white hover:text-black"
+                      title="فتح صفحته"
+                      className="p-2 rounded-full bg-black/75 hover:bg-white hover:text-black"
                     >
                       <ExternalLink size={12} />
                     </a>
@@ -1425,7 +1409,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                         })
                       }
                       title="تغيير البوستر"
-                      className="p-1.5 rounded-full bg-black/75 hover:bg-white hover:text-black"
+                      className="p-2 rounded-full bg-black/75 hover:bg-white hover:text-black"
                     >
                       <ImageIcon size={12} />
                     </button>
@@ -1436,7 +1420,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                           ? 'تعليم كغير متوفر'
                           : 'تعليم كمتوفر (بعد تجربة تشغيله في التطبيق)'
                       }
-                      className={`p-1.5 rounded-full bg-black/75 ${
+                      className={`p-2 rounded-full bg-black/75 ${
                         item.available
                           ? 'hover:bg-zinc-200 hover:text-black'
                           : 'hover:bg-emerald-500'
@@ -1447,7 +1431,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                     <button
                       onClick={() => void remove(item)}
                       title="حذف من القسم"
-                      className="p-1.5 rounded-full bg-black/75 hover:bg-red-500"
+                      className="p-2 rounded-full bg-black/75 hover:bg-red-500"
                     >
                       <Trash2 size={12} />
                     </button>
@@ -1491,7 +1475,7 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
                       if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
                     }}
                     title="المكان في القسم - اكتب رقماً جديداً ثم Enter"
-                    className="w-10 py-0.5 rounded bg-black border border-zinc-800 text-center text-[11px] font-bold"
+                    className="w-9 h-8 rounded-lg bg-black border border-zinc-800 text-center text-[11px] font-bold"
                     dir="ltr"
                   />
                   <button
@@ -1534,414 +1518,544 @@ function SectionItems({ section, onChanged }: { section: HomeSectionDto; onChang
   );
 }
 
+// The three ways to add a row, one at a time.
+function AddSection({
+  busy,
+  run,
+}: {
+  busy: boolean;
+  run: (action: () => Promise<void>, done?: string) => Promise<boolean>;
+}) {
+  const [mode, setMode] = useState<'smart' | 'manual' | 'builtin'>('smart');
+  const [titleAr, setTitleAr] = useState('');
+  const [titleEn, setTitleEn] = useState('');
+  const [fill, setFill] = useState<'empty' | 'list'>('empty');
+  const named = titleAr.trim() !== '' && titleEn.trim() !== '';
+
+  function createCustom(spec?: HomeSectionImportSpec) {
+    void run(
+      async () => {
+        const section = await adminService.createHomeSection({
+          kind: 'CUSTOM',
+          titleAr: titleAr.trim(),
+          titleEn: titleEn.trim(),
+        });
+        if (spec) await adminService.importHomeSection(section.id, spec);
+      },
+      spec ? 'أُضيف الصف وبدأت تعبئته.' : 'أُضيف الصف. افتح «المحتوى» لتعبئته.',
+    );
+  }
+
+  return (
+    <section className="card p-4 mb-5 space-y-4">
+      <Tabs
+        value={mode}
+        onChange={setMode}
+        options={[
+          ['smart', 'ذكي'],
+          ['manual', 'قائمة يدوية'],
+          ['builtin', 'جاهز'],
+        ]}
+      />
+      {mode === 'smart' && (
+        <SmartSectionForm
+          busy={busy}
+          onCreate={(input) =>
+            void run(async () => {
+              await adminService.createHomeSection({ kind: 'RULE', ...input });
+            }, 'أُضيف الصف الذكي.')
+          }
+        />
+      )}
+      {mode === 'manual' && (
+        <div className="space-y-3">
+          <div className="grid sm:grid-cols-3 gap-2">
+            <input
+              value={titleAr}
+              onChange={(e) => setTitleAr(e.target.value)}
+              placeholder="الاسم بالعربية"
+              className={inputCls}
+            />
+            <input
+              value={titleEn}
+              onChange={(e) => setTitleEn(e.target.value)}
+              placeholder="Name in English"
+              className={inputCls}
+              dir="ltr"
+            />
+            <select
+              value={fill}
+              onChange={(e) => setFill(e.target.value as 'empty' | 'list')}
+              className={inputCls}
+            >
+              <option value="empty">فارغ، أختار محتواه بنفسي</option>
+              <option value="list">تعبئته من قائمة TMDB أو IMDb</option>
+            </select>
+          </div>
+          {!named && (
+            <p className="text-[11px] text-zinc-500">اكتب الاسم بالعربية والإنجليزية أولاً.</p>
+          )}
+          {fill === 'list' ? (
+            <ImportForm
+              busy={busy || !named}
+              submitLabel="إضافة الصف وتعبئته"
+              onSubmit={createCustom}
+              onListName={(name) => setTitleEn((current) => current || name)}
+            />
+          ) : (
+            <button className={primaryCls} disabled={busy || !named} onClick={() => createCustom()}>
+              إضافة الصف
+            </button>
+          )}
+        </div>
+      )}
+      {mode === 'builtin' && (
+        <div className="flex flex-wrap gap-2">
+          {(
+            Object.keys(BUILTIN_DEFAULTS) as Array<Exclude<HomeSectionKind, 'CUSTOM' | 'RULE'>>
+          ).map((kind) => (
+            <button
+              key={kind}
+              className={btnCls}
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  const d = BUILTIN_DEFAULTS[kind];
+                  await adminService.createHomeSection({ kind, titleAr: d.ar, titleEn: d.en });
+                }, 'أُضيف الصف.')
+              }
+            >
+              <Plus size={14} /> {BUILTIN_DEFAULTS[kind].ar}
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// One row of the app's Home: its place, names, what it holds, and its settings.
+function SectionCard({
+  section,
+  index,
+  count,
+  topTen,
+  busy,
+  run,
+  onMove,
+  onReload,
+}: {
+  section: HomeSectionDto;
+  index: number;
+  count: number;
+  topTen: boolean;
+  busy: boolean;
+  run: (action: () => Promise<void>, done?: string) => Promise<boolean>;
+  onMove: (delta: number) => void;
+  onReload: () => void;
+}) {
+  const [open, setOpen] = useState<'titles' | 'settings' | null>(null);
+  const [titleAr, setTitleAr] = useState(section.titleAr);
+  const [titleEn, setTitleEn] = useState(section.titleEn);
+  const [maxItems, setMaxItems] = useState(String(section.maxItems));
+  const custom = section.kind === 'CUSTOM';
+  const max = Math.min(100, Math.max(1, Number(maxItems) || section.maxItems));
+  const changed =
+    titleAr.trim() !== section.titleAr ||
+    titleEn.trim() !== section.titleEn ||
+    max !== section.maxItems;
+
+  const summary = [
+    topTen ? null : KIND_LABEL[section.kind],
+    custom ? (topTen ? `${Math.min(10, section.itemCount)} من 10` : `${section.itemCount}`) : null,
+    section.rule
+      ? `${MEDIA_LABEL[section.rule.media].ar} ${
+          section.rule.language ? languageLabel(section.rule.language) : ''
+        } · ${SORT_LABEL[section.rule.sort]}${
+          section.rule.genre ? ` · ${genreLabel(section.rule.genre)}` : ''
+        }`
+      : null,
+    section.isVisible ? null : 'مخفي',
+  ].filter(Boolean);
+
+  return (
+    <div className={`card p-3 md:p-4 ${section.isVisible ? '' : 'border-dashed'}`}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+        <div className="flex flex-col">
+          <button
+            type="button"
+            aria-label="تحريك للأعلى"
+            disabled={index === 0 || busy}
+            onClick={() => onMove(-1)}
+            className="flex items-center justify-center w-9 h-7 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-20"
+          >
+            <ArrowUp size={16} />
+          </button>
+          <button
+            type="button"
+            aria-label="تحريك للأسفل"
+            disabled={index === count - 1 || busy}
+            onClick={() => onMove(1)}
+            className="flex items-center justify-center w-9 h-7 rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-white disabled:opacity-20"
+          >
+            <ArrowDown size={16} />
+          </button>
+        </div>
+        <div className={`flex-1 min-w-[9rem] ${section.isVisible ? '' : 'opacity-50'}`}>
+          <div className="flex items-center gap-2">
+            <h3 className="font-bold text-sm truncate">{section.titleAr}</h3>
+            {topTen && <span className="badge bg-white text-black">أفضل 10</span>}
+          </div>
+          <p className="text-xs text-zinc-500 mt-0.5 truncate">{summary.join(' · ')}</p>
+        </div>
+        <div className="flex items-center gap-1 w-full sm:w-auto">
+          <button
+            type="button"
+            className={`flex-1 sm:flex-none ${open === 'titles' ? primaryCls : btnCls}`}
+            onClick={() => setOpen(open === 'titles' ? null : 'titles')}
+          >
+            <LayoutGrid size={14} /> المحتوى
+          </button>
+          <button
+            type="button"
+            className={`flex-1 sm:flex-none ${open === 'settings' ? primaryCls : btnCls}`}
+            onClick={() => setOpen(open === 'settings' ? null : 'settings')}
+          >
+            <Settings2 size={14} /> تعديل
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            title={section.isVisible ? 'إخفاء من التطبيق' : 'إظهار في التطبيق'}
+            aria-label={section.isVisible ? 'إخفاء من التطبيق' : 'إظهار في التطبيق'}
+            disabled={busy}
+            onClick={() =>
+              void run(
+                () => adminService.updateHomeSection(section.id, { isVisible: !section.isVisible }),
+                section.isVisible ? 'أُخفي الصف.' : 'ظهر الصف في التطبيق.',
+              )
+            }
+          >
+            {section.isVisible ? <Eye size={16} /> : <EyeOff size={16} />}
+          </button>
+        </div>
+      </div>
+
+      {section.importStatus === 'IMPORTING' && (
+        <div className="mt-3 text-xs text-zinc-400">
+          <div className="flex items-center gap-2 mb-1.5">
+            <Loader2 size={12} className="animate-spin" />
+            جارٍ التعبئة {section.importDone} من {section.importTotal || '...'}
+          </div>
+          <div className="h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-white rounded-full"
+              style={{
+                width: `${section.importTotal ? Math.round((section.importDone / section.importTotal) * 100) : 0}%`,
+              }}
+            />
+          </div>
+        </div>
+      )}
+      {section.importStatus === 'FAILED' && (
+        <p className="mt-3 text-xs text-red-400">فشلت التعبئة: {section.importError}</p>
+      )}
+
+      {open === 'settings' && (
+        <div className="mt-3 border-t border-zinc-800/80 pt-4 space-y-4">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <label className="block text-xs text-zinc-500 space-y-1.5">
+              <span>الاسم بالعربية</span>
+              <input
+                value={titleAr}
+                onChange={(e) => setTitleAr(e.target.value)}
+                className={`${inputCls} w-full`}
+              />
+            </label>
+            <label className="block text-xs text-zinc-500 space-y-1.5">
+              <span>الاسم بالإنجليزية</span>
+              <input
+                value={titleEn}
+                onChange={(e) => setTitleEn(e.target.value)}
+                className={`${inputCls} w-full`}
+                dir="ltr"
+              />
+            </label>
+            {!topTen && (custom || section.kind === 'RULE') && (
+              <label className="block text-xs text-zinc-500 space-y-1.5">
+                <span>أقصى عدد في الصف (1 إلى 100)</span>
+                <input
+                  value={maxItems}
+                  inputMode="numeric"
+                  onChange={(e) => setMaxItems(e.target.value)}
+                  className={`${inputCls} w-full`}
+                  dir="ltr"
+                />
+              </label>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={primaryCls}
+              disabled={busy || !changed || !titleAr.trim() || !titleEn.trim()}
+              onClick={() =>
+                void run(
+                  () =>
+                    adminService.updateHomeSection(section.id, {
+                      titleAr: titleAr.trim(),
+                      titleEn: titleEn.trim(),
+                      maxItems: max,
+                    }),
+                  'تم الحفظ.',
+                )
+              }
+            >
+              حفظ
+            </button>
+            <button
+              type="button"
+              className="btn-danger ms-auto"
+              disabled={busy}
+              onClick={() =>
+                confirm(
+                  topTen
+                    ? 'العودة إلى القائمة التلقائية؟ ستُحذف قائمتك الحالية ويعرض التطبيق الأفلام العشرة الأكثر شعبية.'
+                    : `حذف الصف «${section.titleAr}» من التطبيق؟`,
+                ) && void run(() => adminService.deleteHomeSection(section.id), 'تم.')
+              }
+            >
+              {topTen ? <Undo2 size={14} /> : <Trash2 size={14} />}
+              {topTen ? 'العودة إلى التلقائي' : 'حذف الصف'}
+            </button>
+          </div>
+          {custom && (
+            <details className="rounded-xl border border-zinc-800 p-3">
+              <summary className="cursor-pointer text-xs font-bold">
+                استبدال المحتوى بقائمة من TMDB أو IMDb
+              </summary>
+              <p className="text-[11px] text-zinc-500 leading-5 my-3">
+                يُستبدل محتوى الصف كاملاً. ما ليس في التطبيق لا يُضاف، بل يُذكر تحت الصف.
+              </p>
+              <ImportForm
+                busy={busy}
+                submitLabel="استبدال"
+                onSubmit={(spec) =>
+                  void run(
+                    () => adminService.importHomeSection(section.id, spec),
+                    'بدأت التعبئة.',
+                  ).then((ok) => ok && setOpen(null))
+                }
+              />
+            </details>
+          )}
+          {section.importStatus === 'DONE' && (section.importMissingTitles?.length ?? 0) > 0 && (
+            <MissingTitles titles={section.importMissingTitles!} />
+          )}
+        </div>
+      )}
+
+      {open === 'titles' &&
+        (custom ? (
+          <SectionItems section={section} onChanged={onReload} />
+        ) : (
+          <SectionTitles sectionId={section.id} maxItems={section.maxItems} />
+        ))}
+    </div>
+  );
+}
+
 export default function HomeSectionsPage() {
   const { isLoading, user } = useAuth();
-  const [sections, setSections] = useState<HomeSectionDto[]>([]);
+  const [sections, setSections] = useState<HomeSectionDto[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [titlesFor, setTitlesFor] = useState<string | null>(null);
-  const [importFor, setImportFor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const [newTitleAr, setNewTitleAr] = useState('');
-  const [newTitleEn, setNewTitleEn] = useState('');
-  const [newFill, setNewFill] = useState<'empty' | 'tmdb'>('tmdb');
+  const [adding, setAdding] = useState(false);
   const [heroSectionId, setHeroSectionId] = useState<string | null>(null);
+  // undefined: not known (yet), so nothing is claimed about the Top 10 row.
+  const [topTenId, setTopTenId] = useState<string | null | undefined>(undefined);
 
-  function load() {
-    adminService
-      .homeSections()
-      .then(setSections)
-      .catch((err) => setError(err instanceof Error ? err.message : 'تعذّر تحميل الأقسام.'));
-    adminService
-      .heroSection()
-      .then((res) => setHeroSectionId(res.sectionId))
-      .catch(() => undefined);
+  async function load() {
+    try {
+      const [list, hero, topTen] = await Promise.all([
+        adminService.homeSections(),
+        adminService.heroSection(),
+        adminService.topTenSection().catch(() => null),
+      ]);
+      setSections(list);
+      setHeroSectionId(hero.sectionId);
+      setTopTenId(topTen ? topTen.sectionId : undefined);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'تعذّر تحميل الصفوف.');
+    }
   }
   useEffect(() => {
-    if (user) load();
+    if (user) void load();
   }, [user]);
 
-  const importing = sections.some((s) => s.importStatus === 'IMPORTING');
+  const importing = !!sections?.some((s) => s.importStatus === 'IMPORTING');
   useEffect(() => {
     if (!importing) return;
-    const timer = setInterval(load, 4000);
+    const timer = setInterval(() => void load(), 4000);
     return () => clearInterval(timer);
   }, [importing]);
 
-  async function guarded(action: () => Promise<void>, okMessage?: string) {
+  async function run(action: () => Promise<void>, done?: string): Promise<boolean> {
     setError(null);
     setMessage(null);
     setBusy(true);
     try {
       await action();
-      if (okMessage) setMessage(okMessage);
-      load();
+      await load();
+      if (done) setMessage(done);
+      return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'فشلت العملية.');
+      return false;
     } finally {
       setBusy(false);
     }
   }
 
   function move(index: number, delta: number) {
-    const next = [...sections];
+    if (!sections) return;
     const target = index + delta;
-    if (target < 0 || target >= next.length) return;
+    if (target < 0 || target >= sections.length) return;
+    const next = [...sections];
     [next[index], next[target]] = [next[target]!, next[index]!];
     setSections(next);
-    void guarded(() => adminService.reorderHomeSections(next.map((s) => s.id)));
-  }
-
-  function createBuiltin(kind: Exclude<HomeSectionKind, 'CUSTOM' | 'RULE'>) {
-    const d = BUILTIN_DEFAULTS[kind];
-    void guarded(async () => {
-      await adminService.createHomeSection({ kind, titleAr: d.ar, titleEn: d.en });
-    }, 'تمت إضافة القسم.');
-  }
-
-  function createCustom(spec?: HomeSectionImportSpec) {
-    if (!newTitleAr.trim() || !newTitleEn.trim()) {
-      setError('اكتب اسم القسم بالعربية والإنجليزية.');
-      return;
-    }
-    void guarded(
-      async () => {
-        const section = await adminService.createHomeSection({
-          kind: 'CUSTOM',
-          titleAr: newTitleAr.trim(),
-          titleEn: newTitleEn.trim(),
-        });
-        if (spec) await adminService.importHomeSection(section.id, spec);
-        setNewTitleAr('');
-        setNewTitleEn('');
-      },
-      spec
-        ? 'تم إنشاء القسم وبدأ الاستيراد في الخلفية.'
-        : 'تم إنشاء القسم الفارغ - افتح "العناصر" لإضافة أعمال.',
-    );
+    void run(() => adminService.reorderHomeSections(next.map((s) => s.id)));
   }
 
   if (isLoading || !user) return null;
+  const automaticTopTen =
+    topTenId === null && !!sections?.length && !sections.some((s) => s.kind === 'POPULAR');
 
   return (
     <AdminLayout>
-      <div className="max-w-4xl">
-        <h1 className="text-xl font-black mb-1">أقسام الشاشة الرئيسية</h1>
-        <p className="text-xs text-zinc-500 mb-6">
-          رتّب الصفوف الظاهرة في التطبيق، أخفِ أو احذف أي صف (بما فيها الأحدث والأكثر شعبية والأعلى
-          تقييماً)، وأضف صفوفاً جديدة من قوائم TMDB الجاهزة أو اختر أعمالها يدوياً.
-        </p>
+      <PageHeader
+        title="واجهة التطبيق"
+        text="السلايدر والصفوف بالترتيب الذي تظهر به على التلفاز. تصل التغييرات خلال نحو 5 دقائق."
+      >
+        <button
+          type="button"
+          onClick={() => setAdding((v) => !v)}
+          className={adding ? btnCls : primaryCls}
+        >
+          {adding ? <X size={15} /> : <Plus size={15} />}
+          {adding ? 'إغلاق' : 'إضافة صف'}
+        </button>
+      </PageHeader>
 
-        {/* Pinned to the bottom of the screen: the buttons that report here sit far down the page,
-            and a message printed up here was out of sight - the buttons seemed to do nothing. */}
-        {(error || message || busy) && (
-          <div
-            className={`fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-xs font-bold shadow-2xl border flex items-center gap-3 ${
-              error
-                ? 'bg-red-950 border-red-800 text-red-200'
-                : 'bg-emerald-950 border-emerald-800 text-emerald-200'
-            }`}
-          >
-            {busy && !error && <Loader2 size={12} className="animate-spin" />}
-            <span>{error ?? message ?? 'جارٍ التنفيذ...'}</span>
-            {!busy && (
-              <button
-                onClick={() => {
-                  setError(null);
-                  setMessage(null);
-                }}
-                className="opacity-60 hover:opacity-100"
-              >
-                ✕
-              </button>
-            )}
+      {adding && (
+        <AddSection
+          busy={busy}
+          run={async (action, done) => {
+            const ok = await run(action, done);
+            if (ok) setAdding(false);
+            return ok;
+          }}
+        />
+      )}
+
+      {sections && (
+        <section className="card p-4 mb-5 flex flex-wrap items-center gap-3">
+          <div className="flex-1 min-w-[12rem]">
+            <h2 className="text-sm font-black">السلايدر</h2>
+            <p className="text-xs text-zinc-500 mt-1 leading-5">
+              يعرض أول 10 متوفرة من الصف الذي تختاره، حتى لو كان الصف مخفياً.
+            </p>
           </div>
-        )}
-
-        <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-5 mb-6 space-y-3">
-          <h2 className="text-sm font-black">السلايدر (أعلى الشاشة الرئيسية)</h2>
-          <p className="text-[11px] text-zinc-500 leading-relaxed">
-            اختر قسماً ليعرض السلايدر أول 10 أعمال منه (المتوفرة للتشغيل فقط) بدل الأحدث. يمكن إخفاء
-            القسم من الصفوف وسيبقى يغذي السلايدر. يظهر التغيير في التطبيق خلال 5 دقائق تقريباً.
-          </p>
           <select
+            aria-label="مصدر السلايدر"
             value={heroSectionId ?? ''}
             disabled={busy}
-            onChange={(e) => {
-              const id = e.target.value || null;
-              void guarded(async () => {
-                await adminService.setHeroSection(id);
-                setHeroSectionId(id);
-              }, 'تم حفظ مصدر السلايدر.');
-            }}
-            className={`${inputCls} w-full`}
+            onChange={(e) =>
+              void run(
+                () => adminService.setHeroSection(e.target.value || null),
+                'تم حفظ مصدر السلايدر.',
+              )
+            }
+            className={`${inputCls} w-full sm:w-72`}
           >
-            <option value="">الافتراضي (اختيار البانر اليدوي، وإلا الأحدث)</option>
+            <option value="">الاختيار اليدوي، وإلا الأحدث</option>
             {sections
               .filter((s) => s.kind === 'CUSTOM' || s.kind === 'RULE')
               .map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.titleAr}
-                  {s.isVisible ? '' : ' (مخفي من الصفوف)'}
+                  {s.isVisible ? '' : ' (مخفي)'}
                 </option>
               ))}
           </select>
-        </section>
-
-        <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-5 mb-6 space-y-3">
-          <h2 className="text-sm font-black">إضافة قسم</h2>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs text-zinc-400">قسم تلقائي:</span>
-            {(
-              Object.keys(BUILTIN_DEFAULTS) as Array<Exclude<HomeSectionKind, 'CUSTOM' | 'RULE'>>
-            ).map((kind) => (
-              <button
-                key={kind}
-                className={btnCls}
-                disabled={busy}
-                onClick={() => createBuiltin(kind)}
-              >
-                + {BUILTIN_DEFAULTS[kind].ar}
-              </button>
-            ))}
-          </div>
-          <div className="border-t border-zinc-800 pt-3 space-y-3">
-            <span className="text-xs text-zinc-400">
-              قسم ذكي حسب اللغة والنوع (يُحدَّث تلقائياً من كتالوجك):
-            </span>
-            <SmartSectionForm
-              busy={busy}
-              onCreate={(input) =>
-                void guarded(async () => {
-                  await adminService.createHomeSection({ kind: 'RULE', ...input });
-                }, 'تم إنشاء القسم الذكي.')
-              }
-            />
-          </div>
-          <div className="border-t border-zinc-800 pt-3 space-y-3">
-            <span className="text-xs text-zinc-400">قسم مخصص:</span>
-            <div className="flex flex-wrap gap-2">
-              <input
-                value={newTitleAr}
-                onChange={(e) => setNewTitleAr(e.target.value)}
-                placeholder="الاسم بالعربية"
-                className={`${inputCls} w-56`}
-              />
-              <input
-                value={newTitleEn}
-                onChange={(e) => setNewTitleEn(e.target.value)}
-                placeholder="Name in English"
-                className={`${inputCls} w-56`}
-                dir="ltr"
-              />
-              <select
-                value={newFill}
-                onChange={(e) => setNewFill(e.target.value as 'empty' | 'tmdb')}
-                className={inputCls}
-              >
-                <option value="tmdb">تعبئته من TMDB</option>
-                <option value="empty">فارغ (أختار الأعمال يدوياً)</option>
-              </select>
-            </div>
-            {(!newTitleAr.trim() || !newTitleEn.trim()) && (
-              <p className="text-[11px] text-amber-400">
-                اكتب اسم القسم بالعربية والإنجليزية أولاً (هكذا يظهر عنوان الصف في التطبيق).
-              </p>
-            )}
-            {newFill === 'tmdb' ? (
-              <ImportForm
-                busy={busy}
-                submitLabel="إنشاء القسم واستيراد القائمة"
-                onSubmit={(spec) => createCustom(spec)}
-                onListName={(name) => setNewTitleEn((current) => current || name)}
-              />
-            ) : (
-              <button
-                className={`${btnCls} bg-white text-black`}
-                disabled={busy}
-                onClick={() => createCustom()}
-              >
-                إنشاء قسم فارغ
-              </button>
-            )}
-          </div>
-        </section>
-
-        <div className="space-y-3">
-          {sections.map((section, index) => (
-            <div
-              key={section.id}
-              className={`bg-[#0a0a0a] border rounded-2xl p-4 ${section.isVisible ? 'border-zinc-800' : 'border-zinc-900 opacity-60'}`}
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex flex-col">
-                  <button
-                    disabled={index === 0 || busy}
-                    onClick={() => move(index, -1)}
-                    className="text-zinc-500 hover:text-white disabled:opacity-20"
-                  >
-                    <ArrowUp size={14} />
-                  </button>
-                  <button
-                    disabled={index === sections.length - 1 || busy}
-                    onClick={() => move(index, 1)}
-                    className="text-zinc-500 hover:text-white disabled:opacity-20"
-                  >
-                    <ArrowDown size={14} />
-                  </button>
-                </div>
-                <input
-                  defaultValue={section.titleAr}
-                  onBlur={(e) =>
-                    e.target.value !== section.titleAr &&
-                    void guarded(() =>
-                      adminService.updateHomeSection(section.id, { titleAr: e.target.value }),
-                    )
-                  }
-                  className={`${inputCls} w-48`}
-                />
-                <input
-                  defaultValue={section.titleEn}
-                  onBlur={(e) =>
-                    e.target.value !== section.titleEn &&
-                    void guarded(() =>
-                      adminService.updateHomeSection(section.id, { titleEn: e.target.value }),
-                    )
-                  }
-                  className={`${inputCls} w-48`}
-                  dir="ltr"
-                />
-                <span className="px-2 py-1 rounded-md bg-zinc-900 text-[11px] text-zinc-400">
-                  {KIND_LABEL[section.kind]}
-                </span>
-                {section.kind === 'CUSTOM' && (
-                  <span className="text-[11px] text-zinc-400">{section.itemCount} عنصر</span>
-                )}
-                {section.kind === 'RULE' && section.rule && (
-                  <span className="text-[11px] text-zinc-400">
-                    {MEDIA_LABEL[section.rule.media].ar} ·{' '}
-                    {section.rule.language
-                      ? (LANGUAGE_AR[section.rule.language] ?? section.rule.language)
-                      : 'كل اللغات'}{' '}
-                    · {SORT_LABEL[section.rule.sort]}
-                    {section.rule.genre ? ` · ${section.rule.genre}` : ''}
-                  </span>
-                )}
-                <div className="flex-1" />
-                <button
-                  className={btnCls}
-                  title={section.isVisible ? 'إخفاء من التطبيق' : 'إظهار في التطبيق'}
-                  onClick={() =>
-                    void guarded(() =>
-                      adminService.updateHomeSection(section.id, { isVisible: !section.isVisible }),
-                    )
-                  }
-                >
-                  {section.isVisible ? <Eye size={13} /> : <EyeOff size={13} />}
-                </button>
-                <button
-                  className={`${btnCls} ${titlesFor === section.id ? 'bg-white text-black hover:bg-zinc-200' : ''}`}
-                  title={
-                    section.kind === 'CUSTOM'
-                      ? 'عرض أعمال القسم والبحث فيها وإضافة أعمال وترتيبها'
-                      : 'عرض أعمال القسم كما تظهر في التطبيق'
-                  }
-                  onClick={() => setTitlesFor(titlesFor === section.id ? null : section.id)}
-                >
-                  <LayoutGrid size={13} className="inline -mt-0.5" /> الأعمال
-                </button>
-                {section.kind === 'CUSTOM' && (
-                  <>
-                    <button
-                      className={btnCls}
-                      onClick={() => setImportFor(importFor === section.id ? null : section.id)}
-                    >
-                      استبدال بقائمة TMDB
-                    </button>
-                  </>
-                )}
-                <button
-                  className={`${btnCls} text-red-400`}
-                  onClick={() =>
-                    confirm(`حذف القسم "${section.titleAr}" من الشاشة الرئيسية؟`) &&
-                    void guarded(() => adminService.deleteHomeSection(section.id))
-                  }
-                >
-                  <Trash2 size={13} />
-                </button>
-              </div>
-
-              {section.importStatus && (
-                <div className="mt-3 text-xs">
-                  <div className="flex items-center gap-2 text-zinc-400">
-                    {section.importStatus === 'IMPORTING' && (
-                      <Loader2 size={12} className="animate-spin" />
-                    )}
-                    <span>
-                      {section.importSource} ·{' '}
-                      {section.importStatus === 'IMPORTING' &&
-                        `جارٍ الاستيراد ${section.importDone}/${section.importTotal || '...'}`}
-                      {section.importStatus === 'DONE' &&
-                        `اكتمل (${section.itemCount} عنصر في القسم)`}
-                      {section.importStatus === 'FAILED' && (
-                        <span className="text-red-400">فشل: {section.importError}</span>
-                      )}
-                    </span>
-                  </div>
-                  {section.importStatus === 'DONE' &&
-                    (section.importMissingTitles?.length ?? 0) > 0 && (
-                      <MissingTitles titles={section.importMissingTitles!} />
-                    )}
-                  {section.importStatus === 'IMPORTING' && section.importTotal > 0 && (
-                    <div className="h-1 bg-zinc-800 rounded mt-1">
-                      <div
-                        className="h-1 bg-emerald-500 rounded"
-                        style={{
-                          width: `${Math.round((section.importDone / section.importTotal) * 100)}%`,
-                        }}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {importFor === section.id && (
-                <div className="mt-3 border-t border-zinc-800 pt-3">
-                  <p className="text-[11px] text-amber-400 mb-2">
-                    سيُستبدل محتوى القسم الحالي بالكامل بنتيجة القائمة الجديدة. الأعمال غير الموجودة
-                    في التطبيق لا تُستورد، بل تظهر في قائمة تنبيه تحت القسم.
-                  </p>
-                  <ImportForm
-                    busy={busy}
-                    submitLabel="ابدأ الاستيراد"
-                    onSubmit={(spec) => {
-                      setImportFor(null);
-                      void guarded(
-                        () => adminService.importHomeSection(section.id, spec),
-                        'بدأ الاستيراد في الخلفية.',
-                      );
-                    }}
-                  />
-                </div>
-              )}
-
-              {titlesFor === section.id &&
-                (section.kind === 'CUSTOM' ? (
-                  <SectionItems section={section} onChanged={load} />
-                ) : (
-                  <SectionTitles sectionId={section.id} maxItems={section.maxItems} />
-                ))}
-            </div>
-          ))}
-          {sections.length === 0 && (
-            <p className="text-xs text-zinc-500">
-              لا توجد أقسام محفوظة، لذلك يعرض التطبيق الأقسام الأربعة الافتراضية. أضف قسماً للبدء
-              بالتحكم الكامل.
-            </p>
+          {!heroSectionId && (
+            <Link href="/banner" className={`${btnCls} w-full sm:w-auto`}>
+              الاختيار اليدوي
+            </Link>
           )}
-        </div>
+        </section>
+      )}
+
+      {automaticTopTen && (
+        <section className="card p-4 mb-5 flex flex-wrap items-center gap-3">
+          <div className="flex-1 min-w-[12rem]">
+            <h2 className="text-sm font-black">أفضل 10 أفلام</h2>
+            <p className="text-xs text-zinc-500 mt-1 leading-5">
+              تلقائي الآن: الأكثر شعبية. خصّصه لتختار أفلامه وترتيبها واسمه ومكانه.
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void run(async () => {
+                await adminService.customizeTopTen();
+              }, 'أصبح «أفضل 10» قابلاً للتعديل. ستجده بين الصفوف.')
+            }
+            className={`${primaryCls} w-full sm:w-auto`}
+          >
+            تخصيص
+          </button>
+        </section>
+      )}
+
+      <div className="space-y-2.5">
+        {!sections && !error && (
+          <div className="flex justify-center py-20 text-zinc-500">
+            <Loader2 size={22} className="animate-spin" />
+          </div>
+        )}
+        {sections?.map((section, index) => (
+          <SectionCard
+            // A saved name or size starts the card's form over from the saved values.
+            key={`${section.id}:${section.titleAr}:${section.titleEn}:${section.maxItems}`}
+            section={section}
+            index={index}
+            count={sections.length}
+            topTen={section.id === topTenId}
+            busy={busy}
+            run={run}
+            onMove={(delta) => move(index, delta)}
+            onReload={() => void load()}
+          />
+        ))}
+        {sections?.length === 0 && (
+          <div className="card p-10 text-center text-sm text-zinc-500">
+            لا توجد صفوف بعد، فيعرض التطبيق صفوفه الأربعة الأساسية. أضف صفاً لتبدأ التحكم.
+          </div>
+        )}
       </div>
+
+      <Notice
+        error={error}
+        message={message}
+        busy={busy}
+        onClose={() => {
+          setError(null);
+          setMessage(null);
+        }}
+      />
     </AdminLayout>
   );
 }

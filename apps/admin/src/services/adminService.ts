@@ -31,8 +31,6 @@ import type {
   DiscoverParams,
   FeaturedItemInput,
   PaginationMeta,
-  ProviderHealthSummaryDto,
-  ProviderSummaryDto,
   SubtitleCandidateDto,
   UpdateMoviePatch,
   UpdateShowPatch,
@@ -100,35 +98,6 @@ export const adminService = {
 
   updateUser(id: string, patch: { role?: string; isActive?: boolean }): Promise<UserResponseDto> {
     return apiRequest<UserResponseDto>(`admin/users/${id}`, { method: 'PATCH', body: patch });
-  },
-
-  listProviders(): Promise<ProviderSummaryDto[]> {
-    return apiRequest<ProviderSummaryDto[]>('admin/providers');
-  },
-
-  checkProvidersHealth(): Promise<ProviderHealthSummaryDto[]> {
-    return apiRequest<ProviderHealthSummaryDto[]>('admin/providers/health');
-  },
-
-  reloadProvider(id: string): Promise<ProviderHealthSummaryDto> {
-    return apiRequest<ProviderHealthSummaryDto>(`admin/providers/${id}/reload`, { method: 'POST' });
-  },
-
-  triggerDiscovery(id: string): Promise<{ discovered: number }> {
-    return apiRequest<{ discovered: number }>(`admin/providers/${id}/discover`, { method: 'POST' });
-  },
-
-  setProviderEnabled(id: string, enabled: boolean): Promise<void> {
-    return apiRequest<void>(`admin/providers/${id}/${enabled ? 'enable' : 'disable'}`, {
-      method: 'POST',
-    });
-  },
-
-  setProviderPriority(id: string, priority: number): Promise<void> {
-    return apiRequest<void>(`admin/providers/${id}/priority`, {
-      method: 'PATCH',
-      body: { priority },
-    });
   },
 
   async listMovies(params: AdminMovieListParams): Promise<PagedResult<AdminMovieSummaryDto>> {
@@ -356,10 +325,6 @@ export const adminService = {
     return apiRequest<HomeSectionDto[]>('admin/home-sections');
   },
 
-  homeSectionPresets(): Promise<Array<{ key: string; labelEn: string; media: string }>> {
-    return apiRequest('admin/home-sections/presets');
-  },
-
   previewTmdbList(listId: string): Promise<HomeSectionListPreview> {
     return apiRequest<HomeSectionListPreview>('admin/home-sections/tmdb-list', {
       params: { listId },
@@ -403,6 +368,16 @@ export const adminService = {
 
   setHeroSection(sectionId: string | null): Promise<void> {
     return apiRequest<void>('admin/home-sections/hero', { method: 'PUT', body: { sectionId } });
+  },
+
+  // The section that is the app's "Top 10" row; null = the app fills it by itself.
+  topTenSection(): Promise<{ sectionId: string | null }> {
+    return apiRequest<{ sectionId: string | null }>('admin/home-sections/top-ten');
+  },
+
+  // Turns the automatic row into an editable section holding the ten films it shows now.
+  customizeTopTen(): Promise<{ sectionId: string }> {
+    return apiRequest<{ sectionId: string }>('admin/home-sections/top-ten', { method: 'POST' });
   },
 
   reorderHomeSections(ids: string[]): Promise<void> {

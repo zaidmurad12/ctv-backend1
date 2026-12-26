@@ -154,53 +154,40 @@ export function TvSyncLog() {
   );
 
   return (
-    <div className="rounded-xl border border-zinc-800 p-4 space-y-3">
-      <div className="flex items-center gap-2">
+    <div className="card p-4 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Tv size={16} className="text-white" />
-        <h2 className="text-sm font-black text-white">توافق من أجهزة التلفاز</h2>
+        <h2 className="text-sm font-black text-white me-auto">ما أرسلته أجهزة التلفاز</h2>
         {checking ? (
-          <button
-            type="button"
-            onClick={() => (stopRef.current = true)}
-            className="mr-auto flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-red-400 border border-red-500/30 hover:bg-red-500/10"
-          >
+          <button type="button" onClick={() => (stopRef.current = true)} className="btn-danger">
             <Square size={11} />
             إيقاف الفحص
           </button>
         ) : (
-          <button
-            type="button"
-            onClick={() => void checkLatest()}
-            className="mr-auto flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold text-black bg-white hover:bg-zinc-200"
-          >
+          <button type="button" onClick={() => void checkLatest()} className="btn-primary">
             <ScanSearch size={12} />
-            فحص الأحدث إضافة الآن (سينمانا وسي)
+            فحص المضاف حديثاً الآن
           </button>
         )}
-        <button
-          type="button"
-          onClick={load}
-          disabled={loading}
-          className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs border border-zinc-800 text-zinc-300 hover:bg-zinc-900"
-        >
+        <button type="button" onClick={load} disabled={loading} className="btn">
           {loading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
           تحديث
         </button>
       </div>
       <p className="text-xs text-zinc-400">
-        يرسل كل جهاز كل بضع ساعات قائمة "المضاف حديثاً" من سينمانا وسي: العمل الموجود يُعلَّم
-        متوافقاً (ويُنشر إن كان مسودة)، وغير الموجود يُستورد من TMDB بمعرف IMDb أو بالاسم والسنة. زر
-        «فحص الأحدث» يفعل الشيء نفسه فوراً من هذا المتصفح.
+        يرسل كل جهاز كل بضع ساعات قائمة "المضاف حديثاً" من سينمانا وسي: الموجود يُعلَّم متوفراً
+        (ويُنشر إن كان مسودة)، وغير الموجود يُستورد من TMDB بمعرف IMDb أو بالاسم والسنة. زر «فحص
+        المضاف حديثاً» يفعل الشيء نفسه فوراً من هذا المتصفح.
       </p>
       <div className="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
         <label className="flex items-center gap-2">
-          عدد الصفحات لكل قائمة (24 عملاً للصفحة):
+          عدد الصفحات لكل قائمة (24 في الصفحة):
           <input
             value={pagesWanted}
             onChange={(e) => setPagesWanted(e.target.value)}
             disabled={checking}
             inputMode="numeric"
-            className="w-16 bg-black border border-zinc-800 rounded-lg px-2 py-1 text-white"
+            className="field w-16"
           />
         </label>
         <label className="flex items-center gap-2">
@@ -234,7 +221,7 @@ export function TvSyncLog() {
         </div>
       )}
       {data && (
-        <div className="flex flex-wrap gap-6 text-sm">
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
           <span className="text-emerald-400">
             تطابق (24 ساعة): <b>{data.stats.matched24h}</b>
           </span>
@@ -249,7 +236,7 @@ export function TvSyncLog() {
           </span>
         </div>
       )}
-      <div className="flex gap-2 text-xs">
+      <div className="flex flex-wrap gap-2 text-xs">
         {(
           [
             ['all', 'الكل'],
@@ -262,7 +249,7 @@ export function TvSyncLog() {
             key={key}
             type="button"
             onClick={() => setFilter(key)}
-            className={`px-3 py-1.5 rounded-lg border ${filter === key ? 'bg-white text-black border-white' : 'border-zinc-800 text-zinc-300'}`}
+            className={`px-3 min-h-[36px] rounded-lg border ${filter === key ? 'bg-white text-black border-white' : 'border-zinc-800 text-zinc-300'}`}
           >
             {label}
           </button>
@@ -271,7 +258,7 @@ export function TvSyncLog() {
       {error && <p className="text-xs text-red-400">{error}</p>}
       <div className="rounded-lg border border-zinc-900 divide-y divide-zinc-900 max-h-[480px] overflow-y-auto">
         {!loading && items.length === 0 && (
-          <p className="p-4 text-xs text-zinc-500">لا توجد أعمال بعد.</p>
+          <p className="p-4 text-xs text-zinc-500">لا يوجد شيء بعد.</p>
         )}
         {items.map((i) => {
           const href = i.target
@@ -284,7 +271,7 @@ export function TvSyncLog() {
             <Row
               key={`${i.source ?? 'cinemana'}:${i.kind}:${i.nb}`}
               {...(href ? { href } : {})}
-              className="flex items-center gap-3 px-4 py-2 text-xs hover:bg-zinc-900"
+              className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-xs hover:bg-zinc-900"
             >
               {i.method === 'tv-import' ? (
                 <Download size={14} className="text-sky-400 shrink-0" />
@@ -302,7 +289,7 @@ export function TvSyncLog() {
               <span className="text-zinc-600">
                 {SOURCE_LABEL[i.source ?? 'cinemana']} #{i.nb}
               </span>
-              <span className="mr-auto text-zinc-400">
+              <span className="ms-auto text-zinc-400">
                 {METHOD_LABEL[i.method ?? ''] ?? i.method}
               </span>
               <span className="text-zinc-600" dir="ltr">

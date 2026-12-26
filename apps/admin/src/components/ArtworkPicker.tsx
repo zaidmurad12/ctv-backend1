@@ -90,20 +90,16 @@ export default function ArtworkPicker({ title, kinds, load, current, onPick, onC
   const linkPreview = /^https?:\/\/\S+$/i.test(link.trim()) ? link.trim() : null;
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-black/80 flex items-end md:items-center justify-center md:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-zinc-950 border border-zinc-800 rounded-2xl w-full max-w-6xl max-h-[90vh] flex flex-col"
+        className="bg-zinc-950 border border-zinc-800 rounded-t-2xl md:rounded-2xl w-full max-w-6xl h-[92dvh] md:h-auto md:max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-4 p-4 border-b border-zinc-800">
           <h2 className="text-lg font-black truncate">اختيار الصور: {title}</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-zinc-900 text-zinc-400"
-          >
+          <button type="button" onClick={onClose} aria-label="إغلاق" className="icon-btn">
             <X size={18} />
           </button>
         </div>
@@ -135,7 +131,7 @@ export default function ArtworkPicker({ title, kinds, load, current, onPick, onC
                 key={l}
                 type="button"
                 onClick={() => setLang(l)}
-                className={`px-2 py-0.5 rounded-md text-[11px] font-bold border ${
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border ${
                   lang === l
                     ? 'bg-zinc-200 text-black border-zinc-200'
                     : 'text-zinc-400 border-zinc-800 hover:bg-zinc-900'
@@ -157,7 +153,7 @@ export default function ArtworkPicker({ title, kinds, load, current, onPick, onC
               if (e.key === 'Enter') void saveLink();
             }}
             placeholder="https://..."
-            className="flex-1 min-w-[240px] bg-black border border-zinc-800 rounded-lg py-1.5 px-3 text-sm outline-none focus:border-zinc-600"
+            className="field flex-1 basis-full sm:basis-0"
           />
           {linkPreview && (
             <img
@@ -170,7 +166,7 @@ export default function ArtworkPicker({ title, kinds, load, current, onPick, onC
             type="button"
             disabled={!link.trim() || !!saving}
             onClick={() => void saveLink()}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-black disabled:opacity-40"
+            className="btn-primary"
           >
             {saving && saving === link.trim() ? 'جارٍ الحفظ...' : 'حفظ الرابط'}
           </button>

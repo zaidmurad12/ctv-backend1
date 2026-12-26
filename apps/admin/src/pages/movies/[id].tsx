@@ -19,8 +19,10 @@ import { PreviewModal } from '../../components/PreviewModal';
 import { SourcePreview } from '../../components/SourcePreview';
 import ArtworkPicker from '../../components/ArtworkPicker';
 import ComingSoonSelect from '../../components/ComingSoonSelect';
+import { Notice } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { adminService } from '../../services/adminService';
+import { STATUS_LABEL } from '../../lib/labels';
 import { readSubtitleFileAsText } from '../../lib/subtitleEncoding';
 import type {
   AdminMovieDetailDto,
@@ -96,7 +98,7 @@ export default function MovieDetailPage() {
         setBackdrop(m.backdrop ?? '');
         setLogo(m.logo ?? '');
       })
-      .catch((err) => setError(err instanceof Error ? err.message : 'تعذّر تحميل بيانات العمل.'));
+      .catch((err) => setError(err instanceof Error ? err.message : 'تعذّر تحميل بيانات الفيلم.'));
   }
 
   useEffect(() => {
@@ -314,10 +316,10 @@ export default function MovieDetailPage() {
         // reads its filters/search/page back out of the URL on mount, so this is what actually
         // lands back on the exact same filtered view instead of a blank one.
         onClick={() => router.back()}
-        className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-white transition-colors mb-4"
+        className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-semibold text-zinc-400 hover:text-white transition-colors mb-2"
       >
         <ArrowRight size={13} />
-        العودة إلى الأعمال
+        الأفلام
       </button>
 
       {!movie ? (
@@ -328,22 +330,37 @@ export default function MovieDetailPage() {
         )
       ) : (
         <>
-          <div className="flex items-start justify-between gap-4 mb-1">
-            <h1 className="text-2xl font-black">{movie.title}</h1>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowPreview(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-300 border border-zinc-800 hover:bg-zinc-900 transition-colors"
-              >
+          <div className="flex items-center gap-4 mb-4">
+            <div className="w-20 md:w-24 aspect-[2/3] rounded-xl overflow-hidden bg-zinc-900 shrink-0">
+              {poster && (
+                <img
+                  src={poster.replace(/\/t\/p\/[^/]+\//, '/t/p/w342/')}
+                  alt=""
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-xl md:text-2xl font-black break-words">
+                {movie.titleAr || movie.title}
+              </h1>
+              {movie.titleAr && movie.titleAr !== movie.title && (
+                <p className="text-sm text-zinc-400 mt-1">{movie.title}</p>
+              )}
+              <p className="text-xs text-zinc-500 mt-2">
+                {[movie.releaseDate?.slice(0, 4), movie.rating && `★ ${movie.rating.toFixed(1)}`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+          </div>
+          <div className="-mx-4 px-4 md:mx-0 md:px-0 mb-6 overflow-x-auto no-scrollbar">
+            <div className="flex md:flex-wrap items-center gap-2 w-max md:w-auto">
+              <button type="button" onClick={() => setShowPreview(true)} className="btn">
                 <Eye size={12} />
                 معاينة
               </button>
-              <button
-                type="button"
-                onClick={() => setShowSourcePreview(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-sky-300 border border-sky-900 hover:bg-zinc-900 transition-colors"
-              >
+              <button type="button" onClick={() => setShowSourcePreview(true)} className="btn">
                 <Eye size={12} />
                 معاينة من المصادر
               </button>
@@ -352,44 +369,36 @@ export default function MovieDetailPage() {
                 type="button"
                 disabled={reimporting}
                 onClick={() => void reimport()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-300 border border-zinc-800 hover:bg-zinc-900 transition-colors disabled:opacity-50"
+                className="btn"
               >
                 {reimporting ? (
                   <Loader2 size={12} className="animate-spin" />
                 ) : (
                   <RefreshCw size={12} />
                 )}
-                إعادة استيراد من TMDB
+                تحديث من TMDB
               </button>
               <button
                 type="button"
                 disabled={deleting}
                 onClick={() => void removeMovie()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-red-400 border border-red-500/20 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                className="btn-danger"
               >
                 {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                 حذف
               </button>
             </div>
           </div>
-          <p className="text-sm text-zinc-500 mb-8">
-            {movie.hasPlayableStream
-              ? 'يملك رابط تشغيل فعّال حاليًا.'
-              : 'لا يوجد رابط تشغيل بعد — سيظهر "قريبًا" في التطبيق.'}
-          </p>
 
-          {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
-          {message && <p className="text-sm text-emerald-400 mb-4">{message}</p>}
-
-          <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-6 mb-6">
-            <h2 className="text-sm font-black mb-4">بيانات العمل</h2>
+          <section className="card p-4 md:p-6 mb-6">
+            <h2 className="text-sm font-black mb-4">بيانات الفيلم</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
                 <label className="block text-xs text-zinc-500 mb-1.5">العنوان (إنجليزي)</label>
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-3 text-sm outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
               <div>
@@ -397,7 +406,7 @@ export default function MovieDetailPage() {
                 <input
                   value={titleAr}
                   onChange={(e) => setTitleAr(e.target.value)}
-                  className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-3 text-sm outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
             </div>
@@ -407,7 +416,7 @@ export default function MovieDetailPage() {
                 value={overview}
                 onChange={(e) => setOverview(e.target.value)}
                 rows={4}
-                className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-3 text-sm outline-none focus:border-zinc-600 resize-none"
+                className="w-full field resize-none"
               />
             </div>
             {/* Manual overrides only - a plain URL, never an upload. The app calls these links
@@ -420,17 +429,17 @@ export default function MovieDetailPage() {
                   value={poster}
                   onChange={(e) => setPoster(e.target.value)}
                   placeholder="https://..."
-                  className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-3 text-xs outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
               <div>
-                <label className="block text-xs text-zinc-500 mb-1.5">رابط الخلفية</label>
+                <label className="block text-xs text-zinc-500 mb-1.5">رابط الصورة الأفقية</label>
                 <input
                   dir="ltr"
                   value={backdrop}
                   onChange={(e) => setBackdrop(e.target.value)}
                   placeholder="https://..."
-                  className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-3 text-xs outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
               <div>
@@ -440,29 +449,25 @@ export default function MovieDetailPage() {
                   value={logo}
                   onChange={(e) => setLogo(e.target.value)}
                   placeholder="https://..."
-                  className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-3 text-xs outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowPicker(true)}
-              className="mb-4 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-amber-300 border border-amber-900 hover:bg-zinc-900 transition-colors"
-            >
+            <button type="button" onClick={() => setShowPicker(true)} className="mb-4 btn">
               <ImageIcon size={12} />
-              اختيار البوستر والصورة الأفقية والشعار من TMDB
+              اختيار الصور من TMDB
             </button>
-            <div className="flex items-center gap-4">
-              <div className="flex-1">
+            <div className="flex flex-wrap items-end gap-3 sm:gap-4">
+              <div>
                 <label className="block text-xs text-zinc-500 mb-1.5">الحالة</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as EditableMovieStatus)}
-                  className="bg-black border border-zinc-800 rounded-lg py-2 px-3 text-sm outline-none focus:border-zinc-600"
+                  className="field"
                 >
                   {STATUSES.map((s) => (
                     <option key={s} value={s}>
-                      {s}
+                      {STATUS_LABEL[s]}
                     </option>
                   ))}
                 </select>
@@ -481,18 +486,18 @@ export default function MovieDetailPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => void saveDetails()}
-                className="px-5 py-2.5 rounded-lg text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                className="btn-primary w-full sm:w-auto sm:ms-auto"
               >
                 {saving ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}
               </button>
             </div>
           </section>
 
-          <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-6 mb-6">
+          <section className="card p-4 md:p-6 mb-6">
             <h2 className="text-sm font-black mb-4">سيرفرات التشغيل</h2>
             {movie.streams.length === 0 && (
               <p className="text-xs text-zinc-600 mb-4">
-                لا يوجد أي رابط تشغيل — لن يظهر زر التشغيل في التطبيق.
+                لا روابط مضافة يدوياً. يشغّل التطبيق الفيلم من المصادر مباشرة إن كان متوفراً فيها.
               </p>
             )}
             <div className="space-y-2 mb-4">
@@ -526,7 +531,7 @@ export default function MovieDetailPage() {
                   <button
                     type="button"
                     onClick={() => void removeStream(s.id)}
-                    className="shrink-0 p-1.5 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                    className="icon-btn hover:text-red-400"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -541,7 +546,7 @@ export default function MovieDetailPage() {
                   value={newStream.streamUrl}
                   onChange={(e) => setNewStream({ ...newStream, streamUrl: e.target.value })}
                   placeholder="https://..."
-                  className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
               <div className="flex items-end gap-2 flex-wrap">
@@ -550,7 +555,7 @@ export default function MovieDetailPage() {
                   <input
                     value={newStream.quality}
                     onChange={(e) => setNewStream({ ...newStream, quality: e.target.value })}
-                    className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                    className="w-full field"
                   />
                 </div>
                 <div className="w-32 shrink-0">
@@ -558,7 +563,7 @@ export default function MovieDetailPage() {
                   <input
                     value={newStream.serverName}
                     onChange={(e) => setNewStream({ ...newStream, serverName: e.target.value })}
-                    className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                    className="w-full field"
                   />
                 </div>
                 <div className="w-20 shrink-0">
@@ -566,13 +571,10 @@ export default function MovieDetailPage() {
                   <input
                     value={newStream.language}
                     onChange={(e) => setNewStream({ ...newStream, language: e.target.value })}
-                    className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                    className="w-full field"
                   />
                 </div>
-                <button
-                  type="submit"
-                  className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors"
-                >
+                <button type="submit" className="btn-primary shrink-0">
                   <Plus size={13} />
                   إضافة
                 </button>
@@ -580,7 +582,7 @@ export default function MovieDetailPage() {
             </form>
           </section>
 
-          <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-6">
+          <section className="card p-4 md:p-6">
             <h2 className="text-sm font-black mb-4">ملفات الترجمة</h2>
             {movie.subtitles.length === 0 && (
               <p className="text-xs text-zinc-600 mb-4">لا توجد ترجمات مضافة بعد.</p>
@@ -603,7 +605,7 @@ export default function MovieDetailPage() {
                   <button
                     type="button"
                     onClick={() => void removeSubtitle(s.id)}
-                    className="shrink-0 p-1.5 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                    className="icon-btn hover:text-red-400"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -613,20 +615,20 @@ export default function MovieDetailPage() {
 
             <div className="mb-5 pb-5 border-b border-zinc-800">
               <h3 className="text-xs font-black text-zinc-400 mb-2">البحث عبر OpenSubtitles</h3>
-              <div className="flex items-end gap-2 mb-3">
+              <div className="flex flex-wrap items-end gap-2 mb-3">
                 <div className="w-24">
                   <label className="block text-[11px] text-zinc-500 mb-1">اللغة</label>
                   <input
                     value={subtitleSearchLang}
                     onChange={(e) => setSubtitleSearchLang(e.target.value)}
-                    className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                    className="w-full field"
                   />
                 </div>
                 <button
                   type="button"
                   disabled={searchingSubtitles}
                   onClick={() => void searchSubtitles()}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                  className="btn-primary shrink-0"
                 >
                   {searchingSubtitles ? (
                     <Loader2 size={13} className="animate-spin" />
@@ -640,7 +642,7 @@ export default function MovieDetailPage() {
                   disabled={searchingSubtitles}
                   onClick={() => void searchSubtitlesByHash()}
                   title="يبحث بمطابقة ملف الفيديو نفسه بدل العنوان - يجد ترجمة مضبوطة على هذه النسخة تحديداً"
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-zinc-800 text-white hover:bg-zinc-700 transition-colors disabled:opacity-50"
+                  className="btn"
                 >
                   {searchingSubtitles ? (
                     <Loader2 size={13} className="animate-spin" />
@@ -679,7 +681,7 @@ export default function MovieDetailPage() {
                           type="button"
                           disabled={importingFileId === c.fileId}
                           onClick={() => void importSubtitleCandidate(c)}
-                          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                          className="btn-primary shrink-0"
                         >
                           {importingFileId === c.fileId ? (
                             <Loader2 size={12} className="animate-spin" />
@@ -703,7 +705,7 @@ export default function MovieDetailPage() {
                   value={newSubtitle.url}
                   onChange={(e) => setNewSubtitle({ ...newSubtitle, url: e.target.value })}
                   placeholder="https://..."
-                  className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
               <div className="flex items-end gap-2 flex-wrap">
@@ -712,7 +714,7 @@ export default function MovieDetailPage() {
                   <input
                     value={newSubtitle.language}
                     onChange={(e) => setNewSubtitle({ ...newSubtitle, language: e.target.value })}
-                    className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                    className="w-full field"
                   />
                 </div>
                 <div className="w-20 shrink-0">
@@ -720,13 +722,10 @@ export default function MovieDetailPage() {
                   <input
                     value={newSubtitle.format}
                     onChange={(e) => setNewSubtitle({ ...newSubtitle, format: e.target.value })}
-                    className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                    className="w-full field"
                   />
                 </div>
-                <button
-                  type="submit"
-                  className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors"
-                >
+                <button type="submit" className="btn-primary shrink-0">
                   <Plus size={13} />
                   إضافة
                 </button>
@@ -741,7 +740,7 @@ export default function MovieDetailPage() {
                   <input
                     value={uploadLang}
                     onChange={(e) => setUploadLang(e.target.value)}
-                    className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                    className="w-full field"
                   />
                 </div>
                 <div className="w-20 shrink-0">
@@ -749,10 +748,10 @@ export default function MovieDetailPage() {
                   <input
                     value={uploadFormat}
                     onChange={(e) => setUploadFormat(e.target.value)}
-                    className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                    className="w-full field"
                   />
                 </div>
-                <label className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-50">
+                <label className="btn-primary shrink-0 cursor-pointer">
                   {uploadingSubtitle ? (
                     <Loader2 size={13} className="animate-spin" />
                   ) : (
@@ -817,6 +816,14 @@ export default function MovieDetailPage() {
           onClose={() => setShowPicker(false)}
         />
       )}
+      <Notice
+        error={error}
+        message={message}
+        onClose={() => {
+          setError(null);
+          setMessage(null);
+        }}
+      />
     </AdminLayout>
   );
 }

@@ -6,8 +6,8 @@
 // replacing LATEST_APK_FILENAME, before this backend is redeployed. Forgetting either half (the
 // numbers here, or the file in release-assets) means the check offers a build nobody can actually
 // download, or never offers one that's already sitting there.
-export const LATEST_VERSION_CODE = 301;
-export const LATEST_VERSION_NAME = '1.68.0-pages';
+export const LATEST_VERSION_CODE = 304;
+export const LATEST_VERSION_NAME = '1.71.0-spotlight';
 export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 // Set (non-empty) to hand the app this URL instead of this backend's own /downloads/<filename> -
 // Cloud Run's *.run.app domain turned out unreachable from at least one real user's network (a
@@ -21,6 +21,6 @@ export const LATEST_APK_FILENAME = 'ctv-plus-latest.apk';
 export const LATEST_APK_EXTERNAL_URL =
   'https://raw.githubusercontent.com/zaidmurad12/ctvplus/main/releases/ctv-plus-latest.apk';
 export const LATEST_NOTES_AR =
-  'تصميم جديد لصفحات الأفلام والمسلسلات مع متابعة من حيث توقفت، وفي المشغل الساعة ووقت الانتهاء وبطاقة الحلقة التالية.';
+  'صورة العنوان المختار ومعلوماته أعلى الشاشة في الرئيسية وصفحات الأفلام والمسلسلات، وتحريك السلايدر باليد، وشكل جديد لبطاقات الحلقات وزر المواسم والساعة، وصور عند التقديم في المشغل.';
 export const LATEST_NOTES_EN =
-  'New film and series pages with resume, a new Home, and a clock, end time and next-episode card in the player.';
+  'The selected title now fills the top of Home, Films and Series, the slider moves by hand, new episode cards, season button and clock, and pictures while seeking.';

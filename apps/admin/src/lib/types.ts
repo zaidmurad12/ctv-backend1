@@ -53,23 +53,6 @@ export interface DashboardStatisticsDto {
   readonly users: number;
 }
 
-export interface ProviderSummaryDto {
-  readonly id: string;
-  readonly name: string;
-  readonly priority: number;
-  readonly capabilities: string[];
-  readonly isEnabled: boolean;
-  readonly lastSyncAt?: string | null;
-  readonly successRate?: number | null;
-}
-
-export interface ProviderHealthSummaryDto {
-  readonly providerId: string;
-  readonly status: string;
-  readonly latencyMs: number;
-  readonly lastCheckedAt: string;
-}
-
 // The full set the backend's MovieStatusEnum actually has - a summary/detail row can come back
 // as any of these, even though only three are offered as manual choices in the edit UI (see
 // EditableMovieStatus) - PENDING/INACTIVE are system-managed states, not ones an admin picks.

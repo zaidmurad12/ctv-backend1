@@ -1,7 +1,6 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
 import { useRouter } from 'next/router';
-import { Shield } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/apiError';
 
@@ -29,15 +28,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-7 p-6 bg-black">
-      <div className="inline-flex items-center gap-2.5 text-2xl font-black">
-        <span className="inline-flex items-center justify-center w-[38px] h-[38px] rounded-[10px] bg-white text-black">
-          <Shield size={20} />
-        </span>
-        CTV Admin
+    <div className="min-h-[100dvh] flex flex-col items-center justify-center gap-7 p-6 bg-black">
+      <div className="text-3xl tracking-wide" dir="ltr">
+        <b className="font-black">CTV</b>PLUS
       </div>
       <form
-        className="w-[340px] flex flex-col gap-4 bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-9 shadow-2xl"
+        className="card w-full max-w-[360px] flex flex-col gap-4 p-6 sm:p-8"
         onSubmit={handleSubmit}
       >
         <h1 className="text-xl font-black">تسجيل الدخول</h1>
@@ -46,21 +42,25 @@ export default function LoginPage() {
           البريد الإلكتروني
           <input
             type="email"
+            dir="ltr"
+            autoComplete="username"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
             autoFocus
-            className="px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black text-white text-sm focus:outline-none focus:border-white transition-colors"
+            className="field min-h-[46px]"
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-zinc-400">
           كلمة المرور
           <input
             type="password"
+            dir="ltr"
+            autoComplete="current-password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
-            className="px-3.5 py-2.5 rounded-lg border border-zinc-800 bg-black text-white text-sm focus:outline-none focus:border-white transition-colors"
+            className="field min-h-[46px]"
           />
         </label>
         {forbidden && !error && (
@@ -72,7 +72,7 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-1 py-3 rounded-lg bg-white text-black font-bold text-sm disabled:opacity-60 disabled:cursor-default hover:bg-zinc-200 transition-colors"
+          className="btn-primary mt-1 min-h-[46px] text-sm"
         >
           {isSubmitting ? 'جارٍ الدخول...' : 'دخول'}
         </button>

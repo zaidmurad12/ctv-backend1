@@ -23,8 +23,10 @@ import { SourcePreview } from '../../components/SourcePreview';
 import { SeasonCompatibilityPanel } from '../../components/SeasonCompatibilityPanel';
 import ArtworkPicker from '../../components/ArtworkPicker';
 import ComingSoonSelect from '../../components/ComingSoonSelect';
+import { Notice } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
 import { adminService } from '../../services/adminService';
+import { STATUS_LABEL } from '../../lib/labels';
 import { readSubtitleFileAsText } from '../../lib/subtitleEncoding';
 import type {
   AdminEpisodeSummaryDto,
@@ -174,7 +176,7 @@ export default function ShowDetailPage() {
       );
       load(id);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'فشلت إعادة استيراد صور الحلقات.');
+      setError(err instanceof Error ? err.message : 'فشلت تحديث صور الحلقات.');
     } finally {
       setRefreshingImages(false);
     }
@@ -201,10 +203,10 @@ export default function ShowDetailPage() {
       <button
         type="button"
         onClick={() => router.back()}
-        className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-white transition-colors mb-4"
+        className="inline-flex items-center gap-1.5 min-h-[40px] text-xs font-semibold text-zinc-400 hover:text-white transition-colors mb-2"
       >
         <ArrowRight size={13} />
-        العودة إلى المسلسلات
+        المسلسلات
       </button>
 
       {!show ? (
@@ -215,22 +217,41 @@ export default function ShowDetailPage() {
         )
       ) : (
         <>
-          <div className="flex items-start justify-between gap-4 mb-1">
-            <h1 className="text-2xl font-black">{show.title}</h1>
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowPreview(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-300 border border-zinc-800 hover:bg-zinc-900 transition-colors"
-              >
+          <div className="flex items-center gap-4 mb-4">
+            <div className="w-20 md:w-24 aspect-[2/3] rounded-xl overflow-hidden bg-zinc-900 shrink-0">
+              {poster && (
+                <img
+                  src={poster.replace(/\/t\/p\/[^/]+\//, '/t/p/w342/')}
+                  alt=""
+                  className="w-full h-full object-cover"
+                />
+              )}
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-xl md:text-2xl font-black break-words">
+                {show.titleAr || show.title}
+              </h1>
+              {show.titleAr && show.titleAr !== show.title && (
+                <p className="text-sm text-zinc-400 mt-1">{show.title}</p>
+              )}
+              <p className="text-xs text-zinc-500 mt-2">
+                {[
+                  show.releaseDate?.slice(0, 4),
+                  `المواسم ${show.numberOfSeasons}`,
+                  `الحلقات ${show.numberOfEpisodes}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </div>
+          </div>
+          <div className="-mx-4 px-4 md:mx-0 md:px-0 mb-6 overflow-x-auto no-scrollbar">
+            <div className="flex md:flex-wrap items-center gap-2 w-max md:w-auto">
+              <button type="button" onClick={() => setShowPreview(true)} className="btn">
                 <Eye size={12} />
                 معاينة الصور
               </button>
-              <button
-                type="button"
-                onClick={() => setShowSourcePreview(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-sky-300 border border-sky-900 hover:bg-zinc-900 transition-colors"
-              >
+              <button type="button" onClick={() => setShowSourcePreview(true)} className="btn">
                 <Eye size={12} />
                 معاينة من المصادر
               </button>
@@ -239,47 +260,41 @@ export default function ShowDetailPage() {
                 type="button"
                 disabled={reimporting}
                 onClick={() => void reimport()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-300 border border-zinc-800 hover:bg-zinc-900 transition-colors disabled:opacity-50"
+                className="btn"
               >
                 {reimporting ? (
                   <Loader2 size={12} className="animate-spin" />
                 ) : (
                   <RefreshCw size={12} />
                 )}
-                إعادة استيراد من TMDB
+                تحديث من TMDB
               </button>
               <button
                 type="button"
                 disabled={refreshingImages}
                 onClick={() => void refreshEpisodeImages()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-zinc-300 border border-zinc-800 hover:bg-zinc-900 transition-colors disabled:opacity-50"
+                className="btn"
               >
                 {refreshingImages ? (
                   <Loader2 size={12} className="animate-spin" />
                 ) : (
                   <RefreshCw size={12} />
                 )}
-                إعادة استيراد صور الحلقات
+                تحديث صور الحلقات
               </button>
               <button
                 type="button"
                 disabled={deleting}
                 onClick={() => void removeShow()}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-red-400 border border-red-500/20 hover:bg-red-500/10 transition-colors disabled:opacity-50"
+                className="btn-danger"
               >
                 {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
                 حذف
               </button>
             </div>
           </div>
-          <p className="text-sm text-zinc-500 mb-8">
-            {show.numberOfSeasons} موسم · {show.numberOfEpisodes} حلقة
-          </p>
 
-          {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
-          {message && <p className="text-sm text-emerald-400 mb-4">{message}</p>}
-
-          <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-6 mb-6">
+          <section className="card p-4 md:p-6 mb-6">
             <h2 className="text-sm font-black mb-4">بيانات المسلسل</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
               <div>
@@ -287,7 +302,7 @@ export default function ShowDetailPage() {
                 <input
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-3 text-sm outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
               <div>
@@ -295,7 +310,7 @@ export default function ShowDetailPage() {
                 <input
                   value={titleAr}
                   onChange={(e) => setTitleAr(e.target.value)}
-                  className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-3 text-sm outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
             </div>
@@ -305,7 +320,7 @@ export default function ShowDetailPage() {
                 value={overview}
                 onChange={(e) => setOverview(e.target.value)}
                 rows={4}
-                className="w-full bg-black border border-zinc-800 rounded-lg py-2 px-3 text-sm outline-none focus:border-zinc-600 resize-none"
+                className="w-full field resize-none"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
@@ -316,17 +331,17 @@ export default function ShowDetailPage() {
                   value={poster}
                   onChange={(e) => setPoster(e.target.value)}
                   placeholder="https://..."
-                  className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-3 text-xs outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
               <div>
-                <label className="block text-xs text-zinc-500 mb-1.5">رابط الخلفية</label>
+                <label className="block text-xs text-zinc-500 mb-1.5">رابط الصورة الأفقية</label>
                 <input
                   dir="ltr"
                   value={backdrop}
                   onChange={(e) => setBackdrop(e.target.value)}
                   placeholder="https://..."
-                  className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-3 text-xs outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
               <div>
@@ -336,17 +351,17 @@ export default function ShowDetailPage() {
                   value={logo}
                   onChange={(e) => setLogo(e.target.value)}
                   placeholder="https://..."
-                  className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-3 text-xs outline-none focus:border-zinc-600"
+                  className="w-full field"
                 />
               </div>
             </div>
             <button
               type="button"
               onClick={() => setPicker({ label: show.title })}
-              className="mb-4 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-amber-300 border border-amber-900 hover:bg-zinc-900 transition-colors"
+              className="mb-4 btn"
             >
               <ImageIcon size={12} />
-              اختيار البوستر والصورة الأفقية والشعار من TMDB
+              اختيار الصور من TMDB
             </button>
             {show.seasons.length > 0 && (
               <div className="mb-5">
@@ -394,17 +409,17 @@ export default function ShowDetailPage() {
                 </div>
               </div>
             )}
-            <div className="flex items-center gap-4">
-              <div className="flex-1">
+            <div className="flex flex-wrap items-end gap-3 sm:gap-4">
+              <div>
                 <label className="block text-xs text-zinc-500 mb-1.5">الحالة</label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as EditableMovieStatus)}
-                  className="bg-black border border-zinc-800 rounded-lg py-2 px-3 text-sm outline-none focus:border-zinc-600"
+                  className="field"
                 >
                   {STATUSES.map((s) => (
                     <option key={s} value={s}>
-                      {s}
+                      {STATUS_LABEL[s]}
                     </option>
                   ))}
                 </select>
@@ -423,7 +438,7 @@ export default function ShowDetailPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => void saveDetails()}
-                className="px-5 py-2.5 rounded-lg text-sm font-bold bg-white text-black hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                className="btn-primary w-full sm:w-auto sm:ms-auto"
               >
                 {saving ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}
               </button>
@@ -436,7 +451,7 @@ export default function ShowDetailPage() {
             onChanged={() => id && load(id)}
           />
 
-          <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-6">
+          <section className="card p-4 md:p-6">
             <h2 className="text-sm font-black mb-4">المواسم والحلقات</h2>
             <div className="space-y-4">
               {show.seasons.map((season: AdminSeasonSummaryDto) => (
@@ -457,7 +472,6 @@ export default function ShowDetailPage() {
                       <EpisodeRow
                         key={episode.id}
                         episode={episode}
-                        originalLanguage={show.originalLanguage}
                         expanded={expandedEpisode === episode.id}
                         onToggle={() =>
                           setExpandedEpisode((cur) => (cur === episode.id ? null : episode.id))
@@ -470,9 +484,7 @@ export default function ShowDetailPage() {
                 </div>
               ))}
               {show.seasons.length === 0 && (
-                <p className="text-xs text-zinc-600">
-                  لا توجد مواسم بعد — جرّب "إعادة استيراد من TMDB".
-                </p>
+                <p className="text-xs text-zinc-600">لا توجد مواسم بعد — جرّب "تحديث من TMDB".</p>
               )}
             </div>
           </section>
@@ -531,6 +543,14 @@ export default function ShowDetailPage() {
           onClose={() => setPicker(null)}
         />
       )}
+      <Notice
+        error={error}
+        message={message}
+        onClose={() => {
+          setError(null);
+          setMessage(null);
+        }}
+      />
     </AdminLayout>
   );
 }
@@ -540,17 +560,12 @@ const emptySubtitle = { language: 'ar', format: 'vtt', url: '' };
 
 function EpisodeRow({
   episode,
-  originalLanguage,
   expanded,
   onToggle,
   onChanged,
   bordered,
 }: {
   episode: AdminEpisodeSummaryDto;
-  // The parent show's own original language (episodes have no language of their own) - an
-  // Arabic-original show doesn't need an Arabic subtitle, so its episodes shouldn't show the
-  // "بدون ترجمة" badge just because none exists.
-  originalLanguage?: string | null;
   expanded: boolean;
   onToggle: () => void;
   onChanged: () => void;
@@ -701,7 +716,7 @@ function EpisodeRow({
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center gap-4 px-4 py-3 text-start hover:bg-zinc-900/50 transition-colors"
+        className="w-full flex items-center gap-3 px-3 md:px-4 py-3 text-start hover:bg-zinc-900/50 transition-colors"
       >
         {episode.stillImage ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -723,16 +738,10 @@ function EpisodeRow({
             {upcomingLabel(episode.airDate)}
           </span>
         )}
-        <span
-          className={`shrink-0 flex items-center gap-1 text-[11px] font-bold ${
-            episode.hasPlayableStream ? 'text-emerald-400' : 'text-zinc-600'
-          }`}
-        >
-          <PlayCircle size={13} />
-          {episode.hasPlayableStream ? 'جاهزة' : 'بدون رابط'}
-        </span>
-        {!episode.hasSubtitles && originalLanguage !== 'ar' && (
-          <span className="shrink-0 text-[11px] font-bold text-zinc-600">بدون ترجمة</span>
+        {episode.hasPlayableStream && (
+          <span className="badge bg-emerald-500/10 text-emerald-400">
+            <PlayCircle size={12} /> رابط يدوي
+          </span>
         )}
         {expanded ? (
           <ChevronUp size={16} className="shrink-0 text-zinc-500" />
@@ -785,14 +794,16 @@ function EpisodeRow({
                 <button
                   type="button"
                   onClick={() => void removeStream(s.id)}
-                  className="shrink-0 p-1.5 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                  className="icon-btn hover:text-red-400"
                 >
                   <Trash2 size={13} />
                 </button>
               </div>
             ))}
             {episode.streams.length === 0 && (
-              <p className="text-xs text-zinc-600">لا يوجد رابط تشغيل لهذه الحلقة بعد.</p>
+              <p className="text-xs text-zinc-600">
+                لا روابط مضافة يدوياً. يشغّلها التطبيق من المصادر.
+              </p>
             )}
           </div>
           <form onSubmit={submitStream} className="mb-5 pb-5 border-b border-zinc-800">
@@ -802,7 +813,7 @@ function EpisodeRow({
                 value={newStream.streamUrl}
                 onChange={(e) => setNewStream({ ...newStream, streamUrl: e.target.value })}
                 placeholder="رابط التشغيل https://..."
-                className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-full field"
               />
             </div>
             <div className="flex items-end gap-2 flex-wrap">
@@ -810,24 +821,21 @@ function EpisodeRow({
                 value={newStream.quality}
                 onChange={(e) => setNewStream({ ...newStream, quality: e.target.value })}
                 placeholder="الجودة"
-                className="w-24 shrink-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-24 shrink-0 field"
               />
               <input
                 value={newStream.serverName}
                 onChange={(e) => setNewStream({ ...newStream, serverName: e.target.value })}
                 placeholder="اسم السيرفر"
-                className="w-32 shrink-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-32 shrink-0 field"
               />
               <input
                 value={newStream.language}
                 onChange={(e) => setNewStream({ ...newStream, language: e.target.value })}
                 placeholder="اللغة"
-                className="w-20 shrink-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-20 shrink-0 field"
               />
-              <button
-                type="submit"
-                className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors"
-              >
+              <button type="submit" className="btn-primary shrink-0">
                 <Plus size={13} />
                 إضافة
               </button>
@@ -853,7 +861,7 @@ function EpisodeRow({
                 <button
                   type="button"
                   onClick={() => void removeSubtitle(s.id)}
-                  className="shrink-0 p-1.5 rounded-md text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                  className="icon-btn hover:text-red-400"
                 >
                   <Trash2 size={13} />
                 </button>
@@ -866,17 +874,17 @@ function EpisodeRow({
 
           <div className="mb-4 pb-4 border-b border-zinc-800">
             <h4 className="text-[11px] font-black text-zinc-500 mb-2">البحث عبر OpenSubtitles</h4>
-            <div className="flex items-end gap-2 mb-3">
+            <div className="flex flex-wrap items-end gap-2 mb-3">
               <input
                 value={subtitleSearchLang}
                 onChange={(e) => setSubtitleSearchLang(e.target.value)}
-                className="w-20 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-20 field"
               />
               <button
                 type="button"
                 disabled={searchingSubtitles}
                 onClick={() => void searchSubtitles()}
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                className="btn-primary shrink-0"
               >
                 {searchingSubtitles ? (
                   <Loader2 size={13} className="animate-spin" />
@@ -890,7 +898,7 @@ function EpisodeRow({
                 disabled={searchingSubtitles}
                 onClick={() => void searchSubtitlesByHash()}
                 title="يبحث بمطابقة ملف الفيديو نفسه بدل العنوان - يجد ترجمة مضبوطة على هذه النسخة تحديداً"
-                className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-zinc-800 text-white hover:bg-zinc-700 transition-colors disabled:opacity-50"
+                className="btn"
               >
                 {searchingSubtitles ? (
                   <Loader2 size={13} className="animate-spin" />
@@ -923,7 +931,7 @@ function EpisodeRow({
                         type="button"
                         disabled={importingFileId === c.fileId}
                         onClick={() => void importSubtitleCandidate(c)}
-                        className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors disabled:opacity-50"
+                        className="btn-primary shrink-0"
                       >
                         {importingFileId === c.fileId ? (
                           <Loader2 size={12} className="animate-spin" />
@@ -946,7 +954,7 @@ function EpisodeRow({
                 value={newSubtitle.url}
                 onChange={(e) => setNewSubtitle({ ...newSubtitle, url: e.target.value })}
                 placeholder="رابط الترجمة https://..."
-                className="w-full min-w-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-full field"
               />
             </div>
             <div className="flex items-end gap-2 flex-wrap">
@@ -954,18 +962,15 @@ function EpisodeRow({
                 value={newSubtitle.language}
                 onChange={(e) => setNewSubtitle({ ...newSubtitle, language: e.target.value })}
                 placeholder="اللغة"
-                className="w-20 shrink-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-20 shrink-0 field"
               />
               <input
                 value={newSubtitle.format}
                 onChange={(e) => setNewSubtitle({ ...newSubtitle, format: e.target.value })}
                 placeholder="الصيغة"
-                className="w-20 shrink-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-20 shrink-0 field"
               />
-              <button
-                type="submit"
-                className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors"
-              >
+              <button type="submit" className="btn-primary shrink-0">
                 <Plus size={13} />
                 إضافة
               </button>
@@ -979,15 +984,15 @@ function EpisodeRow({
                 value={uploadLang}
                 onChange={(e) => setUploadLang(e.target.value)}
                 placeholder="اللغة"
-                className="w-20 shrink-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-20 shrink-0 field"
               />
               <input
                 value={uploadFormat}
                 onChange={(e) => setUploadFormat(e.target.value)}
                 placeholder="الصيغة"
-                className="w-20 shrink-0 bg-black border border-zinc-800 rounded-lg py-2 px-2.5 text-xs outline-none focus:border-zinc-600"
+                className="w-20 shrink-0 field"
               />
-              <label className="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-white text-black hover:bg-zinc-200 transition-colors cursor-pointer disabled:opacity-50">
+              <label className="btn-primary shrink-0 cursor-pointer">
                 {uploadingSubtitle ? (
                   <Loader2 size={13} className="animate-spin" />
                 ) : (

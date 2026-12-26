@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ExternalLink, ImageIcon, Loader2, RefreshCw, Search } from 'lucide-react';
 import ArtworkPicker from './ArtworkPicker';
 import { adminService } from '../services/adminService';
+import { statusLabel } from '../lib/labels';
 import type { ArtworkKind, HomeSectionTitleDto } from '../lib/types';
 
 // A home row's titles as the app shows them (any kind - built-in, smart or custom), as a poster
@@ -81,7 +82,7 @@ export default function SectionTitles({
     adminService
       .homeSectionTitles(sectionId, Math.max(40, maxItems))
       .then(setTitles)
-      .catch((err) => setError(err instanceof Error ? err.message : 'تعذر جلب الأعمال.'))
+      .catch((err) => setError(err instanceof Error ? err.message : 'تعذّر تحميل المحتوى.'))
       .finally(() => setLoading(false));
   }
 
@@ -90,11 +91,7 @@ export default function SectionTitles({
   return (
     <div className="mt-3 border-t border-zinc-800 pt-3">
       <div className="flex items-center gap-2 mb-3 text-xs text-zinc-400">
-        <span>
-          {titles ? `${titles.length} عمل` : '...'} · أول {maxItems} تظهر في الصف، والباقي في
-          &quot;عرض المزيد&quot;
-        </span>
-        <span className="text-zinc-600">· اضغط البوستر لفتح صفحة العمل</span>
+        <span>أول {maxItems} في الصف، والباقي في «عرض المزيد»</span>
         <button
           type="button"
           onClick={load}
@@ -114,8 +111,8 @@ export default function SectionTitles({
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="ابحث داخل هذا القسم (اسم العمل أو السنة)..."
-            className="w-full ps-8 px-3 py-2 rounded-lg text-xs bg-black border border-zinc-800 text-white"
+            placeholder="ابحث داخل هذا الصف"
+            className="field w-full ps-8"
           />
           {filter && (
             <span className="absolute top-1/2 -translate-y-1/2 end-3 text-[11px] text-zinc-400">
@@ -130,11 +127,9 @@ export default function SectionTitles({
           <Loader2 size={18} className="animate-spin" />
         </div>
       )}
-      {titles && titles.length === 0 && (
-        <p className="text-xs text-zinc-500">لا توجد أعمال في هذا القسم الآن.</p>
-      )}
+      {titles && titles.length === 0 && <p className="text-xs text-zinc-500">الصف فارغ الآن.</p>}
       {titles && titles.length > 0 && (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-3 max-h-[40rem] overflow-y-auto pe-1">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-3 md:max-h-[40rem] md:overflow-y-auto pe-1">
           {shown.map(({ t, index }) => {
             const poster = tmdbSize(t.poster, 'w185');
             const hidden = t.status && t.status !== 'PUBLISHED';
@@ -147,7 +142,7 @@ export default function SectionTitles({
                   className={`relative block aspect-[2/3] rounded-lg overflow-hidden bg-zinc-800 ring-1 ring-zinc-800 hover:ring-2 hover:ring-white transition ${
                     index >= maxItems ? 'opacity-60' : ''
                   }`}
-                  title="فتح صفحة العمل"
+                  title="فتح صفحته"
                 >
                   {poster ? (
                     <img
@@ -169,7 +164,7 @@ export default function SectionTitles({
                   </span>
                   {hidden ? (
                     <span className="absolute bottom-0 inset-x-0 bg-amber-500/90 text-black text-[10px] font-bold text-center py-0.5">
-                      لن يظهر: {t.status}
+                      لن يظهر: {statusLabel(t.status)}
                     </span>
                   ) : (
                     !t.available && (
@@ -196,7 +191,7 @@ export default function SectionTitles({
                   onClick={() =>
                     setPicking({ id: t.id, type: t.type, title: t.title, poster: t.poster })
                   }
-                  className="mt-1 w-full flex items-center justify-center gap-1 px-2 py-1 rounded-md text-[11px] border border-zinc-800 hover:bg-zinc-800"
+                  className="btn mt-1 w-full px-2 text-[11px]"
                 >
                   <ImageIcon size={11} /> تغيير البوستر
                 </button>

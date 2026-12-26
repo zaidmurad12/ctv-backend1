@@ -7,8 +7,9 @@ export default function App({ Component, pageProps }: AppProps) {
   return (
     <>
       <Head>
-        <title>CTV Admin</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>لوحة تحكم CTV PLUS</title>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+        <meta name="theme-color" content="#000000" />
       </Head>
       <div dir="rtl" lang="ar" className="min-h-screen bg-black text-white">
         <AuthProvider>

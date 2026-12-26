@@ -36,7 +36,12 @@ import {
 import { Roles } from '../common/decorators/decorators.js';
 import { PrismaService } from '../prisma/prismaService.js';
 import { TmdbImportService } from './infrastructure/tmdbImportService.js';
-import { HERO_SECTION_SETTING, HomeSectionsUseCases } from '../catalog/homeSections.js';
+import {
+  HERO_SECTION_SETTING,
+  HomeSectionsUseCases,
+  TOP_TEN_ITEMS,
+  TOP_TEN_SECTION_SETTING,
+} from '../catalog/homeSections.js';
 import { parseSectionRule } from '../common/sectionRule.js';
 import { TmdbLookupService } from './infrastructure/tmdbLookupService.js';
 
@@ -531,6 +536,46 @@ export class HomeSectionsAdminService {
     });
   }
 
+  async topTenSection(): Promise<{ sectionId: string | null }> {
+    return { sectionId: await this.homeSections.topTenSectionId() };
+  }
+
+  // The admin takes Home's "Top 10" row over: a custom section holding the ten films it shows by
+  // itself, in the place it has now (under the first row). Deleting it gives the automatic row back.
+  async customizeTopTen(): Promise<{ sectionId: string }> {
+    const current = await this.homeSections.topTenSectionId();
+    if (current) return { sectionId: current };
+    const movieIds = await this.homeSections.automaticTopTen();
+    const order = await this.db.homeSection.findMany({
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+      select: { id: true, isVisible: true },
+    });
+    const place = order.findIndex((s) => s.isVisible) + 1;
+    const sectionId = await this.db.$transaction(async (tx) => {
+      const section = await tx.homeSection.create({
+        data: {
+          kind: 'CUSTOM',
+          titleAr: 'الأفلام العشرة الأكثر شعبية',
+          titleEn: 'Top 10 films',
+          maxItems: TOP_TEN_ITEMS,
+          sortOrder: place,
+          items: { create: movieIds.map((movieId, position) => ({ movieId, position })) },
+        },
+      });
+      const ids = order.map((s) => s.id);
+      ids.splice(place, 0, section.id);
+      for (const [index, id] of ids.entries())
+        await tx.homeSection.update({ where: { id }, data: { sortOrder: index } });
+      await tx.setting.upsert({
+        where: { key: TOP_TEN_SECTION_SETTING },
+        create: { key: TOP_TEN_SECTION_SETTING, value: section.id },
+        update: { value: section.id },
+      });
+      return section.id;
+    });
+    return { sectionId };
+  }
+
   async reorder(ids: string[]): Promise<void> {
     await this.db.$transaction(
       ids.map((id, index) =>
@@ -542,8 +587,10 @@ export class HomeSectionsAdminService {
   async remove(id: string): Promise<void> {
     await this.mustExist(id);
     await this.db.homeSection.delete({ where: { id } });
-    // A deleted section can't keep feeding the slider.
-    await this.db.setting.deleteMany({ where: { key: HERO_SECTION_SETTING, value: id } });
+    // A deleted section can't keep feeding the slider, or be the "Top 10" row.
+    await this.db.setting.deleteMany({
+      where: { key: { in: [HERO_SECTION_SETTING, TOP_TEN_SECTION_SETTING] }, value: id },
+    });
   }
 
   async titles(id: string, limit: number) {
@@ -1107,6 +1154,20 @@ export class HomeSectionsAdminController {
   })
   setHeroSection(@Body() dto: HeroSectionDto): Promise<void> {
     return this.service.setHeroSection(dto.sectionId);
+  }
+
+  @Get('top-ten')
+  @ApiOperation({ summary: "Which home section (if any) is the app's Top 10 row" })
+  topTenSection() {
+    return this.service.topTenSection();
+  }
+
+  @Post('top-ten')
+  @ApiOperation({
+    summary: "Take the app's Top 10 row over: a custom section starting from its current films",
+  })
+  customizeTopTen() {
+    return this.service.customizeTopTen();
   }
 
   @Put('order')

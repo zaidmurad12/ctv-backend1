@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Download, Loader2, Play, Search, Square } from 'lucide-react';
 import { AdminLayout } from '../components/Sidebar';
+import { PageHeader, Tabs } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import {
   adminService,
@@ -28,7 +29,7 @@ const STATE_LABEL: Record<SourceImportState, string> = {
   hidden: 'موجود لكن غير ظاهر',
   missing: 'غير موجود',
   activated: 'نُشر الآن',
-  imported: 'استُورد الآن',
+  imported: 'أُضيف الآن',
   'no-match': 'لم يُعثر عليه في TMDB',
   'db-full': 'القاعدة ممتلئة',
   error: 'خطأ',
@@ -47,10 +48,8 @@ const STATE_COLOR: Record<SourceImportState, string> = {
 const keyOf = (t: { source: string; nb: string }) => `${t.source}:${t.nb}`;
 const needsImport = (state?: SourceImportState) => state === 'missing' || state === 'hidden';
 
-const inputCls =
-  'bg-black border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-zinc-600';
-const btnCls =
-  'flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-black bg-white hover:bg-zinc-200 disabled:opacity-40';
+const inputCls = 'field';
+const btnCls = 'btn-primary';
 
 export default function SourceImportPage() {
   const { isLoading, user } = useAuth();
@@ -68,40 +67,24 @@ export default function SourceImportPage() {
   if (isLoading || !user) return null;
   return (
     <AdminLayout>
-      <div className="p-6 space-y-5" dir="rtl">
-        <div>
-          <h1 className="text-xl font-black text-white">استيراد من المصادر</h1>
-          <p className="text-xs text-zinc-400 mt-1 leading-6">
-            يبحث في سينمانا وسي من هذا المتصفح (المصادر لا تجيب إلا من داخل العراق)، ويضيف إلى
-            التطبيق ما ليس فيه: العمل الموجود في الكتالوج وغير الظاهر يُنشر، وغير الموجود يُستورد من
-            TMDB أياً كان عمره، ويُربط بمدخله في المصدر فيعمل مباشرة.
-          </p>
-          <p className="text-xs text-zinc-500 mt-1">
-            حجم قاعدة البيانات: <b className="text-zinc-300">{dbSizeMb ?? '—'}</b> ميغابايت من 1024
-            — يتوقف الاستيراد عند 850.
-          </p>
-        </div>
-
-        <div className="flex gap-2">
-          {(
-            [
+      <PageHeader
+        title="إضافة من المصادر"
+        text="يبحث في سينمانا وسي من جهازك (لا تجيب إلا من داخل العراق) ويضيف ما ليس في التطبيق، مربوطاً بمصدره فيعمل مباشرة."
+      />
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Tabs
+            value={tab}
+            onChange={setTab}
+            options={[
               ['search', 'بحث بالاسم'],
-              ['browse', 'تصفّح الكتالوج'],
-            ] as const
-          ).map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setTab(value)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold border ${
-                tab === value
-                  ? 'bg-white text-black border-white'
-                  : 'text-zinc-300 border-zinc-800 hover:bg-zinc-900'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+              ['browse', 'فحص الكتالوج كله'],
+            ]}
+          />
+          <p className="text-xs text-zinc-500">
+            قاعدة البيانات <b className="text-zinc-300">{dbSizeMb ?? '—'}</b> من 1024 ميغابايت،
+            وتتوقف الإضافة عند 850.
+          </p>
         </div>
 
         {tab === 'search' ? (
@@ -179,7 +162,7 @@ function SearchPanel({ onDbSize }: { onDbSize: (mb: number | null) => void }) {
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && void search()}
           placeholder="اسم الفيلم أو المسلسل (عربي أو إنجليزي)"
-          className={`${inputCls} min-w-[280px] flex-1`}
+          className={`${inputCls} flex-1 basis-full sm:basis-0`}
         />
         <select
           value={kind}
@@ -203,12 +186,12 @@ function SearchPanel({ onDbSize }: { onDbSize: (mb: number | null) => void }) {
       {!searching && items.length === 0 && query && !error && (
         <p className="text-xs text-zinc-500">لا نتائج بعد - اضغط بحث.</p>
       )}
-      <div className="rounded-xl border border-zinc-800 divide-y divide-zinc-900">
+      <div className="card overflow-hidden divide-y divide-zinc-900 empty:hidden">
         {items.map((item) => {
           const key = keyOf(item);
           const result = states[key];
           return (
-            <div key={key} className="flex items-center gap-3 px-4 py-2 text-sm">
+            <div key={key} className="flex items-center gap-3 px-3 md:px-4 py-3 text-sm">
               {item.poster ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.poster} alt="" className="w-9 h-12 object-cover rounded" />
@@ -240,7 +223,7 @@ function SearchPanel({ onDbSize }: { onDbSize: (mb: number | null) => void }) {
                   ) : (
                     <Download size={13} />
                   )}
-                  {result?.state === 'hidden' ? 'نشر' : 'استيراد'}
+                  {result?.state === 'hidden' ? 'نشر' : 'إضافة'}
                 </button>
               )}
             </div>
@@ -368,7 +351,7 @@ function BrowsePanel({ onDbSize }: { onDbSize: (mb: number | null) => void }) {
               setCounts((c) => ({ ...c, notFound: c.notFound + 1 }));
               say(`  - ${name}: لم يُعثر عليه في TMDB`, 'warn');
             } else if (r.state === 'db-full') {
-              say('قاعدة البيانات بلغت 850 ميغابايت - توقف الاستيراد.', 'warn');
+              say('قاعدة البيانات بلغت 850 ميغابايت - توقفت الإضافة.', 'warn');
               return false;
             } else if (r.state === 'error') {
               say(`  ! ${name}: ${r.message ?? 'خطأ'}`, 'warn');
@@ -446,7 +429,7 @@ function BrowsePanel({ onDbSize }: { onDbSize: (mb: number | null) => void }) {
           value={maxPages}
           onChange={(e) => setMaxPages(e.target.value)}
           placeholder="عدد الصفحات (فارغ = حتى النهاية)"
-          className={`${inputCls} w-56`}
+          className={`${inputCls} w-full sm:w-64`}
           disabled={running}
           inputMode="numeric"
         />
@@ -460,11 +443,7 @@ function BrowsePanel({ onDbSize }: { onDbSize: (mb: number | null) => void }) {
           أكمل من حيث توقفت
         </label>
         {running ? (
-          <button
-            type="button"
-            onClick={() => (stopRef.current = true)}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold text-red-400 border border-red-500/30 hover:bg-red-500/10"
-          >
+          <button type="button" onClick={() => (stopRef.current = true)} className="btn-danger">
             <Square size={12} />
             إيقاف
           </button>
@@ -491,9 +470,9 @@ function BrowsePanel({ onDbSize }: { onDbSize: (mb: number | null) => void }) {
         )}
       </div>
       <p className="text-[11px] text-zinc-500 leading-5">
-        يمر على الكتالوج من الأحدث إلى الأقدم، 24 عملاً في كل صفحة، ويضيف ما ليس في التطبيق. يمكنك
-        الإيقاف في أي وقت والمتابعة لاحقاً من الصفحة نفسها. أبقِ الصفحة مفتوحة أثناء العمل.
-        «العربية» تقريبية: ما عنوانه عربي ولا عنوان إنجليزياً له.
+        يمر على الكتالوج من الأحدث إلى الأقدم، 24 في كل صفحة، ويضيف ما ليس في التطبيق. يمكنك الإيقاف
+        في أي وقت والمتابعة لاحقاً من الصفحة نفسها. أبقِ الصفحة مفتوحة أثناء العمل. «العربية»
+        تقريبية: ما عنوانه عربي ولا عنوان إنجليزياً له.
       </p>
       <div className="flex flex-wrap gap-4 text-xs text-zinc-300">
         <span>

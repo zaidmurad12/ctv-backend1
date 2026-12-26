@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, X } from 'lucide-react';
 
-// Manual compatibility mark shown on each list row: the admin tests a title in the app, then marks
+// Manual availability mark shown on each list row: the admin tests a title in the app, then marks
 // it here (true = plays from a source, false = tested and does not, null = not tested yet).
 // Clicking the already-active value clears it back to "not tested".
 export function CompatMarkButtons({
@@ -23,35 +23,30 @@ export function CompatMarkButtons({
   }
 
   return (
-    <div
-      className="shrink-0 flex items-center gap-1"
-      title="تعليم يدوي بعد اختبار العمل في التطبيق"
-    >
+    <div className="shrink-0 inline-flex rounded-xl border border-zinc-800 overflow-hidden">
       <button
         type="button"
         disabled={busy}
+        aria-pressed={value === true}
         onClick={() => void set(true)}
-        className={`p-1.5 rounded-md border text-[11px] ${
-          value === true
-            ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400'
-            : 'border-zinc-800 text-zinc-600 hover:text-emerald-400'
+        className={`flex items-center justify-center w-10 h-9 ${
+          value === true ? 'bg-emerald-500/20 text-emerald-400' : 'text-zinc-600 hover:text-white'
         }`}
-        title="متوافق"
+        title="يعمل في التطبيق"
       >
-        <Check size={13} />
+        <Check size={15} />
       </button>
       <button
         type="button"
         disabled={busy}
+        aria-pressed={value === false}
         onClick={() => void set(false)}
-        className={`p-1.5 rounded-md border text-[11px] ${
-          value === false
-            ? 'bg-red-500/20 border-red-500/50 text-red-400'
-            : 'border-zinc-800 text-zinc-600 hover:text-red-400'
+        className={`flex items-center justify-center w-10 h-9 border-s border-zinc-800 ${
+          value === false ? 'bg-red-500/20 text-red-400' : 'text-zinc-600 hover:text-white'
         }`}
-        title="غير متوافق"
+        title="لا يعمل في التطبيق"
       >
-        <X size={13} />
+        <X size={15} />
       </button>
     </div>
   );

@@ -172,10 +172,10 @@ export function SeasonCompatibilityPanel({
       : show.hasSourceMatch === false
         ? 'غير متوافق'
         : 'لم يُختبر';
-  const btn = 'px-3 py-1.5 rounded-lg text-xs font-bold border border-zinc-700 hover:bg-zinc-800';
+  const btn = 'btn';
 
   return (
-    <section className="bg-[#0a0a0a] border border-zinc-800 rounded-2xl p-6 mb-6">
+    <section className="card p-4 md:p-6 mb-6">
       <h2 className="text-sm font-black mb-4">التوافق مع المصادر وترتيب المواسم</h2>
 
       <div className="flex flex-wrap items-center gap-2 mb-5">
@@ -201,7 +201,7 @@ export function SeasonCompatibilityPanel({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="flex-1 px-3 py-2 rounded-lg text-xs bg-black border border-zinc-800 text-white"
+            className="flex-1 field"
           />
           <button className={btn} disabled={searching} onClick={() => void search()}>
             {searching ? <Loader2 size={12} className="animate-spin" /> : 'بحث'}
@@ -249,7 +249,7 @@ export function SeasonCompatibilityPanel({
             value={layoutText}
             onChange={(e) => setLayoutText(e.target.value)}
             placeholder="9, 6, 8, 8, 10"
-            className="w-64 px-3 py-2 rounded-lg text-xs bg-black border border-zinc-800 text-white"
+            className="w-full sm:w-64 field"
             dir="ltr"
           />
           <span className="text-xs text-zinc-400">
@@ -266,7 +266,7 @@ export function SeasonCompatibilityPanel({
             </label>
           )}
           <button
-            className={`${btn} bg-white text-black`}
+            className="btn-primary"
             disabled={busy || !layoutValid || (layoutTotal < currentTotal && !allowDelete)}
             onClick={() => void apply()}
           >

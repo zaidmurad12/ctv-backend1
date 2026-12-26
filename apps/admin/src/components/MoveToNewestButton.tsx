@@ -39,8 +39,8 @@ export function MoveToNewestButton({ type, id }: { type: 'movie' | 'show'; id: s
         type="button"
         disabled={moveState === 'busy'}
         onClick={() => void run(() => adminService.moveToNewest(type, id), setMoveState)}
-        title="يظهر العمل أول قسم «الأحدث»، ويتراجع حين تصدر أعمال أحدث منه"
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-emerald-300 border border-emerald-900 hover:bg-zinc-900 transition-colors disabled:opacity-60"
+        title="يظهر أول صف «الأحدث»، ويتراجع حين يصدر ما هو أحدث منه"
+        className="btn"
       >
         {icon(moveState, ArrowUpToLine)}
         {moveState === 'done'
@@ -53,8 +53,8 @@ export function MoveToNewestButton({ type, id }: { type: 'movie' | 'show'; id: s
         type="button"
         disabled={restoreState === 'busy'}
         onClick={() => void run(() => adminService.restoreOriginalDate(type, id), setRestoreState)}
-        title="يخرج العمل من مقدمة «الأحدث» ويعود إلى مكانه حسب تاريخ صدوره الأصلي"
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-amber-300 border border-amber-900 hover:bg-zinc-900 transition-colors disabled:opacity-60"
+        title="يخرج من مقدمة «الأحدث» ويعود إلى مكانه حسب تاريخ صدوره الأصلي"
+        className="btn"
       >
         {icon(restoreState, Undo2)}
         {restoreState === 'done'

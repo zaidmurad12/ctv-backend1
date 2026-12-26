@@ -1,4 +1,28 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+/* The TV app's own font, so the panel and the app read as one product (Arabic and Latin). */
+@font-face {
+  font-family: 'CTVSans';
+  src: url('/fonts/CTVSans-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CTVSans';
+  src: url('/fonts/CTVSans-SemiBold.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CTVSans';
+  src: url('/fonts/CTVSans-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'CTVSans';
+  src: url('/fonts/CTVSans-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
@@ -12,6 +36,8 @@ html,
 body {
   margin: 0;
   padding: 0;
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -26,4 +52,90 @@ a {
 button {
   cursor: pointer;
   font-family: inherit;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+@layer components {
+  /* The panel's few building blocks - every page uses these instead of its own copies. */
+  .card {
+    @apply bg-[#0d0d0f] border border-zinc-800/80 rounded-2xl;
+  }
+  .field {
+    @apply min-w-0 min-h-[40px] px-3 py-2 rounded-xl text-sm bg-black border border-zinc-800 text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-zinc-500 disabled:opacity-50;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-200 border border-zinc-800 bg-transparent transition-colors hover:bg-zinc-900 hover:text-white disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-1.5 min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold text-black bg-white transition-colors hover:bg-zinc-200 disabled:opacity-40;
+  }
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold text-red-400 border border-red-500/25 transition-colors hover:bg-red-500/10 disabled:opacity-40;
+  }
+  .icon-btn {
+    @apply inline-flex items-center justify-center shrink-0 w-10 h-10 rounded-xl text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-white disabled:opacity-30;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold bg-zinc-800 text-zinc-300;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  /* Buttons that appear over a poster on hover: a touch screen has no hover, so they always show. */
+  .hover-reveal {
+    @apply opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100;
+  }
+}
+
+@media (hover: none) {
+  .hover-reveal {
+    opacity: 1 !important;
+  }
+}
+
+/* A phone zooms the whole page in when a field with text under 16px is tapped. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* Rows of small form fields: side by side on a computer, two tidy columns on a phone. */
+.form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+@media (max-width: 639px) {
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .form-grid > * {
+    width: 100%;
+    min-width: 0;
+  }
+  .form-grid > label {
+    grid-column: 1 / -1;
+  }
 }

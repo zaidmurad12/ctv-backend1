@@ -5,7 +5,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: [
-          'Inter',
+          'CTVSans',
           '-apple-system',
           'BlinkMacSystemFont',
           'Segoe UI',
